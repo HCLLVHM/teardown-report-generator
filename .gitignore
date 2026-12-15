@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.venv/
+venv/
+env/
+
+# User configs & generated outputs
+config.user.json
+examples/_shot_cfg.json
+tests/ui*_cfg.json
+*.log
+
+# Test artifacts
+tests/heic_out.pptx
+tests/out_*.pptx
+tests/per_sn/
+tests/per_dup/
+tests/tmp_*/
+tests/_tmp*/
+
+# Build output
+build/
+dist/
+*.spec.bak
+
+# Office lock/temp files
+docs/~$*
+tests/~$*
+~$*
+
+# Editors & OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
