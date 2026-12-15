@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: "💬 使用交流与提问"
+    url: https://github.com/HCLLVHM/teardown-report-generator/discussions
+    about: "使用问题、经验分享与一般性讨论请前往 Discussions。"
+  - name: "🔒 报告安全漏洞"
+    url: https://github.com/HCLLVHM/teardown-report-generator/security
+    about: "请勿在公开 Issue 中披露漏洞细节或真实数据。"

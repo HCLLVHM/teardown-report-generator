@@ -1,0 +1,63 @@
+name: Build Release Assets
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Existing GitHub Release tag to receive the rebuilt assets (e.g. v1.3.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    name: Build Windows package manually
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt -r requirements-dev.txt
+
+      - name: Build executable with PyInstaller
+        run: pyinstaller --noconfirm --clean 拆机报告生成器.spec
+
+      - name: Smoke test packaged executable
+        run: |
+          python -c "import pathlib, subprocess; exe = pathlib.Path('dist') / '拆机报告生成器.exe'; out = pathlib.Path('dist') / 'smoke.pptx'; subprocess.run([str(exe), '--cli', '-i', 'examples/demo-photos', '-x', 'examples/demo-record.xlsx', '-t', '背景.pptx', '-o', str(out)], check=True); assert out.exists() and out.stat().st_size > 100000, 'Packaged executable output missing'"
+          python -c "from pptx import Presentation; from pathlib import Path; p = Path('dist') / 'smoke.pptx'; print('Packaged slides:', len(Presentation(str(p)).slides))"
+
+      - name: Create release zip and checksums
+        run: python tools/make_release.py --exe "dist/拆机报告生成器.exe"
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-assets-${{ inputs.release_tag }}
+          path: |
+            dist/teardown-report-generator-v*.zip
+            dist/SHA256SUMS.txt
+
+      - name: Upload assets to GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.release_tag }}
+        run: |
+          set -e
+          ls -lh dist
+          gh release upload "$TAG" dist/teardown-report-generator-v*.zip dist/SHA256SUMS.txt --clobber

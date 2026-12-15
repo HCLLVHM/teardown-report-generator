@@ -1,0 +1,66 @@
+name: "🐞 Bug 反馈"
+description: "程序运行异常、生成报告错误或界面问题"
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈！提交前请**删除所有真实照片、序列号、客户信息、公司名称与本地路径**。
+        如果是安全漏洞，请按 [SECURITY.md](https://github.com/HCLLVHM/teardown-report-generator/blob/main/SECURITY.md) 私下报告。
+  - type: input
+    id: version
+    attributes:
+      label: 版本
+      description: "例如 v1.3.0（Release 页面、程序信息或 commit）"
+      placeholder: "v1.3.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: launch
+    attributes:
+      label: 启动方式
+      options:
+        - "Release 单文件 exe"
+        - "从源码运行"
+        - "自行打包"
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: 系统版本
+      placeholder: "Windows 11 23H2 64 位"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      placeholder: |
+        1. 选择……
+        2. 点击……
+        3. 出现……
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望结果
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际结果与日志
+      description: "可粘贴脱敏后的运行日志、报错信息或截图"
+      render: text
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: 隐私确认
+      options:
+        - label: "我已确认附件、日志和截图中不包含真实照片、序列号、客户或公司敏感信息"
+          required: true

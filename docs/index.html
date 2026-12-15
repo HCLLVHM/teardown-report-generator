@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>拆机报告生成器 · 把照片文件夹变成专业 PPTX 拆机报告</title>
+  <meta name="description" content="拆机报告生成器：免费开源的 Windows 桌面工具，把拆机照片文件夹和 Excel 记录表自动排版成标准 PPTX 报告。完全离线，支持中/英/越三语，提供 CLI 与单文件程序。">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="拆机报告生成器 · Teardown Report Generator">
+  <meta property="og:description" content="把照片文件夹和 Excel 记录表自动排版成专业 PPTX 拆机报告。完全离线、开源 MIT、支持中/英/越三语。">
+  <meta property="og:image" content="https://hcllvhm.github.io/teardown-report-generator/shots/ui-main-zh.png">
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --surface: #ffffff;
+      --ink: #0f172a;
+      --muted: #526077;
+      --line: #e2e8f0;
+      --navy: #0b1220;
+      --navy-2: #111c33;
+      --teal: #14b8a6;
+      --blue: #2563eb;
+      --blue-dark: #1d4ed8;
+      --radius: 18px;
+      --shadow: 0 18px 50px rgba(15, 23, 42, 0.12);
+      --maxw: 1160px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--bg);
+      font-family: "Segoe UI", "Microsoft YaHei", "PingFang SC", "Noto Sans SC", system-ui, -apple-system, sans-serif;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    img { max-width: 100%; display: block; }
+    a { color: var(--blue); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .wrap { max-width: var(--maxw); margin: 0 auto; padding: 0 24px; }
+    .site-header {
+      position: sticky; top: 0; z-index: 50;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(226, 232, 240, 0.9);
+    }
+    .header-inner { display: flex; align-items: center; gap: 22px; height: 66px; }
+    .brand { display: flex; align-items: center; gap: 10px; color: var(--ink); font-weight: 750; letter-spacing: -0.01em; }
+    .brand:hover { text-decoration: none; }
+    .brand img { width: 34px; height: 34px; border-radius: 9px; }
+    .brand .ver { font-size: 11px; font-weight: 700; color: #0f766e; background: #ccfbf1; border-radius: 999px; padding: 2px 8px; }
+    .nav { margin-left: auto; display: flex; align-items: center; gap: 22px; font-size: 14px; }
+    .nav a { color: #334155; font-weight: 550; }
+    .nav a:hover { color: var(--blue); text-decoration: none; }
+    .header-cta { display: flex; align-items: center; gap: 10px; }
+    .menu-btn { display: none; border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 8px 11px; font-size: 18px; cursor: pointer; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      border-radius: 11px; padding: 11px 18px; font-weight: 650; font-size: 14.5px;
+      border: 1px solid transparent; transition: transform .15s ease, box-shadow .15s ease, background .15s ease;
+      white-space: nowrap;
+    }
+    .btn:hover { text-decoration: none; transform: translateY(-1px); }
+    .btn-primary { background: var(--blue); color: #fff; box-shadow: 0 8px 20px rgba(37, 99, 235, 0.28); }
+    .btn-primary:hover { background: var(--blue-dark); }
+    .btn-ghost { background: #fff; color: #1e293b; border-color: #cbd5e1; }
+    .btn-ghost:hover { background: #f8fafc; }
+    .btn-dark-ghost { background: rgba(255, 255, 255, 0.06); color: #e2e8f0; border-color: rgba(148, 163, 184, 0.38); }
+    .btn-dark-ghost:hover { background: rgba(255, 255, 255, 0.12); }
+    .hero {
+      position: relative; overflow: hidden;
+      background:
+        radial-gradient(900px 420px at 82% 12%, rgba(20, 184, 166, 0.22), transparent 60%),
+        radial-gradient(720px 380px at 15% 110%, rgba(37, 99, 235, 0.25), transparent 62%),
+        linear-gradient(135deg, #0b1220 0%, #0f1b31 100%);
+      color: #f8fafc;
+      padding: 74px 0 84px;
+    }
+    .hero::before {
+      content: ""; position: absolute; inset: 0; pointer-events: none;
+      background-image: linear-gradient(rgba(148, 163, 184, 0.07) 1px, transparent 1px), linear-gradient(90deg, rgba(148, 163, 184, 0.07) 1px, transparent 1px);
+      background-size: 56px 56px;
+      mask-image: linear-gradient(to bottom, rgba(0,0,0,.7), transparent 85%);
+    }
+    .hero-grid { position: relative; display: grid; grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr); gap: 48px; align-items: center; }
+    .eyebrow { display: inline-flex; align-items: center; gap: 9px; font-size: 12.5px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: #99f6e4; background: rgba(20, 184, 166, 0.13); border: 1px solid rgba(94, 234, 212, 0.32); border-radius: 999px; padding: 6px 13px; }
+    .eyebrow .dot { width: 7px; height: 7px; border-radius: 50%; background: #2dd4bf; box-shadow: 0 0 0 4px rgba(45, 212, 191, 0.16); }
+    .hero h1 { margin: 20px 0 14px; font-size: clamp(34px, 4.6vw, 58px); line-height: 1.16; letter-spacing: -0.025em; font-weight: 800; }
+    .hero h1 .accent { color: #5eead4; }
+    .hero p.lead { margin: 0 0 24px; color: #cbd5e1; font-size: 17px; max-width: 560px; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; }
+    .hero-meta { display: flex; flex-wrap: wrap; gap: 8px 18px; color: #94a3b8; font-size: 13px; }
+    .hero-meta span::before { content: "✓"; color: #2dd4bf; margin-right: 6px; font-weight: 700; }
+    .hero-stack { position: relative; min-height: 420px; }
+    .hero-card { border-radius: 16px; overflow: hidden; border: 2px solid rgba(226, 232, 240, 0.9); box-shadow: 0 28px 70px rgba(0, 0, 0, 0.42); background: #fff; }
+    .hero-card.report { width: 88%; margin-left: auto; transform: rotate(0.4deg); }
+    .hero-card.app { width: 51%; margin: -134px 0 0 2%; transform: rotate(-0.7deg); }
+    .hero-card .caption { position: absolute; left: 12px; bottom: 12px; background: rgba(15, 23, 42, 0.78); color: #e2e8f0; font-size: 11.5px; padding: 4px 9px; border-radius: 8px; backdrop-filter: blur(6px); }
+    .hero-card-wrap { position: relative; }
+    .stats { margin: -34px auto 0; position: relative; z-index: 2; display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+    .stat { background: var(--surface); border: 1px solid var(--line); border-radius: 15px; padding: 18px 18px 16px; box-shadow: 0 10px 28px rgba(15, 23, 42, 0.07); }
+    .stat strong { display: block; font-size: 24px; line-height: 1.2; letter-spacing: -0.02em; color: #0f172a; }
+    .stat span { display: block; color: var(--muted); font-size: 13px; margin-top: 4px; }
+    main section { padding: 82px 0 0; }
+    .section-head { max-width: 720px; margin-bottom: 34px; }
+    .kicker { color: #0f766e; font-weight: 750; font-size: 12.5px; letter-spacing: 0.11em; text-transform: uppercase; margin-bottom: 8px; }
+    .section-head h2 { margin: 0 0 10px; font-size: clamp(26px, 3vw, 36px); letter-spacing: -0.025em; line-height: 1.25; }
+    .section-head p { margin: 0; color: var(--muted); font-size: 16px; }
+    .feature-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    .feature { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px 22px; box-shadow: 0 2px 0 rgba(15, 23, 42, 0.02); }
+    .feature-icon { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 12px; background: #eff6ff; color: var(--blue); margin-bottom: 14px; }
+    .feature-icon.teal { background: #ecfdf5; color: #0d9488; }
+    .feature-icon.amber { background: #fffbeb; color: #b45309; }
+    .feature-icon svg { width: 22px; height: 22px; }
+    .feature h3 { margin: 0 0 6px; font-size: 17px; letter-spacing: -0.01em; }
+    .feature p { margin: 0; color: var(--muted); font-size: 14px; }
+    .shot-group + .shot-group { margin-top: 34px; }
+    .shot-group h3 { font-size: 16px; margin: 0 0 14px; color: #334155; display: flex; align-items: center; gap: 9px; }
+    .shot-group h3::before { content: ""; width: 5px; height: 17px; border-radius: 3px; background: var(--teal); display: inline-block; }
+    .shot-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+    .shot-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    figure.shot { margin: 0; background: #fff; border: 1px solid var(--line); border-radius: 15px; overflow: hidden; box-shadow: 0 8px 26px rgba(15, 23, 42, 0.05); }
+    figure.shot img { width: 100%; height: auto; background: #f8fafc; }
+    figure.shot figcaption { padding: 11px 14px 12px; font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 10px; }
+    figure.shot figcaption strong { color: #1e293b; font-weight: 650; }
+    .demo-note { margin-top: 16px; font-size: 12.5px; color: #64748b; background: #eef2f7; border-radius: 10px; padding: 10px 14px; }
+    .start-panel { background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 30px; box-shadow: 0 14px 40px rgba(15, 23, 42, 0.06); }
+    .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-bottom: 28px; }
+    .step { border-radius: 15px; background: #f8fafc; border: 1px solid #e8eef6; padding: 18px; }
+    .step .num { width: 28px; height: 28px; border-radius: 9px; background: var(--blue); color: #fff; display: grid; place-items: center; font-weight: 750; font-size: 14px; margin-bottom: 10px; }
+    .step h3 { margin: 0 0 5px; font-size: 15.5px; }
+    .step p { margin: 0; color: var(--muted); font-size: 13.5px; }
+    .code-layout { display: grid; grid-template-columns: 0.9fr 1.1fr; gap: 18px; align-items: stretch; }
+    .code-card { background: #0b1220; color: #e2e8f0; border-radius: 15px; overflow: hidden; border: 1px solid #1e293b; display: flex; flex-direction: column; min-width: 0; }
+    .code-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: #111c33; border-bottom: 1px solid #1e293b; font-size: 12px; color: #94a3b8; font-weight: 650; }
+    .copy-btn { border: 1px solid rgba(148, 163, 184, 0.38); background: rgba(255, 255, 255, 0.05); color: #e2e8f0; border-radius: 8px; font-size: 12px; padding: 4px 9px; cursor: pointer; }
+    .copy-btn:hover { background: rgba(255, 255, 255, 0.12); }
+    .code-card pre { margin: 0; padding: 16px 16px 18px; overflow-x: auto; font-family: Consolas, "SFMono-Regular", Menlo, monospace; font-size: 12.8px; line-height: 1.7; tab-size: 2; }
+    .code-card pre .c { color: #7dd3fc; }
+    .code-card pre .g { color: #86efac; }
+    .faq-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+    details.faq { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 0 18px; }
+    details.faq summary { cursor: pointer; list-style: none; padding: 16px 26px 16px 0; font-weight: 650; font-size: 15px; position: relative; }
+    details.faq summary::-webkit-details-marker { display: none; }
+    details.faq summary::after { content: "+"; position: absolute; right: 2px; top: 13px; font-size: 22px; font-weight: 400; color: #64748b; }
+    details.faq[open] summary::after { content: "−"; }
+    details.faq .answer { color: var(--muted); font-size: 14px; padding: 0 0 16px; }
+    details.faq .answer p { margin: 0 0 8px; }
+    details.faq .answer p:last-child { margin-bottom: 0; }
+    .download-panel {
+      position: relative; overflow: hidden;
+      background: linear-gradient(135deg, #0b1220 0%, #13233f 100%);
+      color: #f8fafc; border-radius: 24px; padding: 42px 42px;
+      display: flex; align-items: center; justify-content: space-between; gap: 26px; flex-wrap: wrap;
+    }
+    .download-panel::after { content: ""; position: absolute; width: 420px; height: 420px; right: -120px; top: -160px; border-radius: 50%; background: radial-gradient(circle, rgba(20, 184, 166, 0.28), transparent 68%); pointer-events: none; }
+    .download-panel h2 { margin: 0 0 8px; font-size: clamp(24px, 3vw, 34px); letter-spacing: -0.02em; position: relative; }
+    .download-panel p { margin: 0; color: #cbd5e1; font-size: 14.5px; max-width: 600px; position: relative; }
+    .download-actions { display: flex; flex-wrap: wrap; gap: 11px; position: relative; }
+    footer { margin-top: 78px; padding: 38px 0 30px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13.5px; background: #fff; }
+    .footer-grid { display: flex; gap: 28px; justify-content: space-between; flex-wrap: wrap; }
+    .footer-brand { max-width: 380px; }
+    .footer-brand p { margin: 10px 0 0; }
+    .footer-links { display: flex; flex-wrap: wrap; gap: 10px 22px; align-content: flex-start; }
+    .footer-links a { color: #334155; }
+    .footer-bottom { margin-top: 26px; padding-top: 18px; border-top: 1px solid #eef2f7; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 12.5px; color: #64748b; }
+    @media (max-width: 960px) {
+      .hero-grid { grid-template-columns: 1fr; gap: 34px; }
+      .hero-stack { max-width: 620px; margin: 0 auto; width: 100%; min-height: 0; }
+      .hero-card.app { margin-top: -110px; width: 48%; }
+      .stats { grid-template-columns: repeat(2, 1fr); margin-top: 26px; }
+      .feature-grid { grid-template-columns: repeat(2, 1fr); }
+      .shot-grid-3 { grid-template-columns: repeat(2, 1fr); }
+      .steps { grid-template-columns: 1fr; }
+      .code-layout { grid-template-columns: 1fr; }
+      .nav { display: none; position: absolute; left: 0; right: 0; top: 66px; background: #fff; border-bottom: 1px solid var(--line); padding: 14px 24px 18px; flex-direction: column; align-items: flex-start; gap: 12px; box-shadow: 0 18px 30px rgba(15, 23, 42, 0.08); }
+      .nav.open { display: flex; }
+      .menu-btn { display: inline-flex; margin-left: auto; }
+      .header-cta .btn-ghost { display: none; }
+      .faq-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 620px) {
+      .hero { padding: 52px 0 58px; }
+      .hero-card.app { width: 58%; margin-top: -86px; }
+      .stats { grid-template-columns: 1fr 1fr; }
+      .feature-grid, .shot-grid-2, .shot-grid-3 { grid-template-columns: 1fr; }
+      .start-panel { padding: 18px; border-radius: 18px; }
+      .download-panel { padding: 30px 24px; }
+      .header-cta .btn { padding: 9px 12px; font-size: 13px; }
+      .brand .ver { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .btn { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="#top" aria-label="拆机报告生成器首页">
+        <img src="assets/logo.svg" alt="" width="34" height="34">
+        <span>拆机报告生成器</span>
+        <span class="ver">v1.3.0</span>
+      </a>
+      <button class="menu-btn" id="menuBtn" aria-label="打开导航菜单" aria-expanded="false">☰</button>
+      <nav class="nav" id="nav" aria-label="主导航">
+        <a href="#features">功能</a>
+        <a href="#screenshots">界面与效果</a>
+        <a href="#start">快速开始</a>
+        <a href="#faq">常见问题</a>
+        <a href="https://github.com/HCLLVHM/teardown-report-generator" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+      <div class="header-cta">
+        <a class="btn btn-primary" href="https://github.com/HCLLVHM/teardown-report-generator/releases/latest" target="_blank" rel="noopener">下载 v1.3.0</a>
+      </div>
+    </div>
+  </header>
+
+  <div id="top"></div>
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="wrap hero-grid">
+      <div>
+        <span class="eyebrow"><span class="dot"></span>Open Source · Windows · Offline</span>
+        <h1 id="hero-title">把照片文件夹，变成专业的<span class="accent">拆机报告</span></h1>
+        <p class="lead">自动识别 SN 目录、匹配 Excel 记录表，按固定模板排版生成 PPTX。完全离线运行，适合硬件拆机、失效分析与品质记录归档。</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="https://github.com/HCLLVHM/teardown-report-generator/releases/latest" target="_blank" rel="noopener">下载单文件程序</a>
+          <a class="btn btn-dark-ghost" href="https://github.com/HCLLVHM/teardown-report-generator" target="_blank" rel="noopener">查看 GitHub 源码</a>
+          <a class="btn btn-dark-ghost" href="#start">快速开始</a>
+        </div>
+        <div class="hero-meta">
+          <span>Windows 10 / 11 x64</span>
+          <span>无需安装 Python</span>
+          <span>MIT 开源许可</span>
+        </div>
+      </div>
+      <div class="hero-stack" aria-label="程序界面与生成报告预览">
+        <div class="hero-card-wrap">
+          <div class="hero-card report">
+            <img src="report/效果-照片页.png" width="1600" height="900" alt="生成的拆机报告照片页预览（Demo 示例数据）">
+          </div>
+        </div>
+        <div class="hero-card-wrap">
+          <div class="hero-card app">
+            <img src="shots/ui-main-zh.png" width="1000" height="1000" alt="拆机报告生成器中文主界面">
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <div class="stats" aria-label="项目要点">
+      <div class="stat"><strong>3 种语言</strong><span>界面与报告：中文 / English / Tiếng Việt</span></div>
+      <div class="stat"><strong>9 类图片</strong><span>JPG / PNG / TIF / WebP / HEIC 等</span></div>
+      <div class="stat"><strong>2 种输出</strong><span>合并一份 PPT，或每个 SN 单独导出</span></div>
+      <div class="stat"><strong>0 上传</strong><span>照片、记录表与报告全程留在本机</span></div>
+    </div>
+  </div>
+
+  <main>
+    <section id="features" aria-labelledby="features-title">
+      <div class="wrap">
+        <div class="section-head">
+          <div class="kicker">Features</div>
+          <h2 id="features-title">少做重复排版，把时间留给拆机本身</h2>
+          <p>从照片目录扫描到报告编号、分页和压缩，一次配置即可反复生成风格统一的 PPTX。</p>
+        </div>
+        <div class="feature-grid">
+          <article class="feature">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h6l2 2h10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/><path d="M9 14h6"/></svg>
+            </div>
+            <h3>扫描目录即识别</h3>
+            <p>自动识别 型号/测试项目/SN/照片、型号/SN/照片 或 SN/照片 结构，无需手工整理文件名。</p>
+          </article>
+          <article class="feature">
+            <div class="feature-icon teal">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/></svg>
+            </div>
+            <h3>智能读取 Excel</h3>
+            <p>可选的记录表支持 SN_List、Teardown_Record、BOM 三张表，表头兼容中/英/越常用别名与容错匹配。</p>
+          </article>
+          <article class="feature">
+            <div class="feature-icon amber">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/><path d="M7 9h10M7 12.5h6"/></svg>
+            </div>
+            <h3>一键生成 PPT</h3>
+            <p>封面、SN 清单、SN 明细、拆机记录、BOM 与照片页按模板自动生成，空数据区块会自动跳过。</p>
+          </article>
+          <article class="feature">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+            </div>
+            <h3>自动或固定排版</h3>
+            <p>自动模式按 6 / 9 / 12 / 16 张合理分页；手动网格支持列 × 行（如 4×3），并可压缩超大图片。</p>
+          </article>
+          <article class="feature">
+            <div class="feature-icon teal">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 4 5.7 4 9s-1.4 6.4-4 9c-2.6-2.6-4-5.7-4-9s1.4-6.4 4-9z"/></svg>
+            </div>
+            <h3>中 / EN / VI 三语</h3>
+            <p>界面与生成的报告均支持简体中文、English 和 Tiếng Việt，适配不同团队与客户。</p>
+          </article>
+          <article class="feature">
+            <div class="feature-icon amber">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7l5 5-5 5M12 19h7"/></svg>
+            </div>
+            <h3>命令行与批处理</h3>
+            <p>除图形界面外还提供 CLI 参数，可接入脚本批量生成；支持合并或每个 SN 单独输出。</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="screenshots" aria-labelledby="shots-title">
+      <div class="wrap">
+        <div class="section-head">
+          <div class="kicker">Screenshots</div>
+          <h2 id="shots-title">界面与生成效果</h2>
+          <p>所有截图、示例照片与报告均使用程序合成的 Demo Speaker 演示数据，不包含真实公司或客户信息。</p>
+        </div>
+        <div class="shot-group">
+          <h3>程序界面</h3>
+          <div class="shot-grid-2">
+            <figure class="shot">
+              <img src="shots/ui-main-zh.png" width="1000" height="1000" loading="lazy" alt="拆机报告生成器主界面">
+              <figcaption><strong>主界面</strong><span>照片目录 · 报告设置 · 运行日志</span></figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="shots/ui-settings-zh.png" width="1000" height="1000" loading="lazy" alt="设置与报告信息界面">
+              <figcaption><strong>设置与报告信息</strong><span>客户、测试人、编号规则、模板与输出</span></figcaption>
+            </figure>
+          </div>
+        </div>
+        <div class="shot-group">
+          <h3>报告页面预览</h3>
+          <div class="shot-grid-3">
+            <figure class="shot">
+              <img src="report/效果-封面.png" width="1600" height="900" loading="lazy" alt="报告封面预览">
+              <figcaption><strong>封面</strong><span>报告编号与项目信息</span></figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="report/效果-SN清单.png" width="1600" height="900" loading="lazy" alt="SN 清单页预览">
+              <figcaption><strong>SN 清单</strong><span>批次内全部序列号概览</span></figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="report/效果-SN明细.png" width="1600" height="900" loading="lazy" alt="SN 明细页预览">
+              <figcaption><strong>SN 明细</strong><span>产品与测试信息汇总</span></figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="report/效果-拆机记录.png" width="1600" height="900" loading="lazy" alt="拆机记录页预览">
+              <figcaption><strong>拆机记录</strong><span>记录表内容自动映射</span></figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="report/效果-BOM.png" width="1600" height="900" loading="lazy" alt="BOM 页预览">
+              <figcaption><strong>BOM</strong><span>物料清单表格</span></figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="report/效果-照片页.png" width="1600" height="900" loading="lazy" alt="照片页预览">
+              <figcaption><strong>照片页</strong><span>自动网格排版与文件名标注</span></figcaption>
+            </figure>
+          </div>
+        </div>
+        <div class="demo-note">示例说明：以上图片均由仓库脚本基于合成数据生成；示例报告、记录表与模板可在 GitHub 仓库的 examples / 模板 目录查看。</div>
+      </div>
+    </section>
+
+    <section id="start" aria-labelledby="start-title">
+      <div class="wrap">
+        <div class="section-head">
+          <div class="kicker">Quick Start</div>
+          <h2 id="start-title">三步生成一份拆机报告</h2>
+          <p>直接下载单文件程序即可使用；也可以从源码运行，或用 PyInstaller 自行打包。</p>
+        </div>
+        <div class="start-panel">
+          <div class="steps">
+            <div class="step">
+              <div class="num">1</div>
+              <h3>下载并解压</h3>
+              <p>前往 <a href="https://github.com/HCLLVHM/teardown-report-generator/releases/latest" target="_blank" rel="noopener">Releases</a> 下载压缩包，解压后双击 拆机报告生成器.exe。</p>
+            </div>
+            <div class="step">
+              <div class="num">2</div>
+              <h3>选择照片与记录表</h3>
+              <p>设置照片根目录和可选的 Excel 记录表，确认模板、报告语言与输出位置。</p>
+            </div>
+            <div class="step">
+              <div class="num">3</div>
+              <h3>点击生成报告</h3>
+              <p>程序自动完成识别、匹配与排版，在输出目录得到可编辑的 .pptx 报告。</p>
+            </div>
+          </div>
+          <div class="code-layout">
+            <div class="code-card">
+              <div class="code-head"><span>推荐的照片目录结构</span></div>
+              <pre>照片根目录/
+├─ Demo Speaker/
+│  ├─ Project1/
+│  │  └─ DEMO-2026-0001/
+│  │     ├─ IMG_0001.jpg
+│  │     └─ IMG_0002.jpg
+│  └─ DEMO-2026-0002/
+│     └─ IMG_0003.jpg
+└─ DEMO-2026-0003/
+   └─ IMG_0004.jpg
+
+<span class="c"># 建议使用真实 SN 作为目录名，便于匹配记录表</span></pre>
+            </div>
+            <div class="code-card">
+              <div class="code-head"><span>命令行示例（CLI）</span><button class="copy-btn" type="button" data-copy="cliCode">复制命令</button></div>
+              <pre id="cliCode">python 拆机报告生成器.py --cli \
+  -i examples/demo-photos \
+  -x examples/demo-record.xlsx \
+  -t 背景.pptx \
+  -o demo-report.pptx
+
+<span class="c"># 每个 SN 单独生成一份报告</span>
+python 拆机报告生成器.py --cli \
+  -i examples/demo-photos \
+  -o output_dir --mode per-sn
+
+<span class="g">DONE: 10 pages / 24 photos / 3 SNs</span></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="faq" aria-labelledby="faq-title">
+      <div class="wrap">
+        <div class="section-head">
+          <div class="kicker">FAQ</div>
+          <h2 id="faq-title">常见问题</h2>
+          <p>更多字段映射、模板说明与命令行参数请查阅 <a href="https://github.com/HCLLVHM/teardown-report-generator/blob/main/使用说明.md" target="_blank" rel="noopener">使用说明</a> 与 <a href="使用手册.docx">图文使用手册</a>。</p>
+        </div>
+        <div class="faq-grid">
+          <details class="faq">
+            <summary>使用发布包需要安装 Python 吗？</summary>
+            <div class="answer"><p>不需要。Releases 中的 zip 已包含单文件可执行程序，解压后双击即可运行。只有从源码运行时才需要 Python 3.9+ 与 requirements.txt 中的依赖。</p></div>
+          </details>
+          <details class="faq">
+            <summary>我的照片和记录表会被上传吗？</summary>
+            <div class="answer"><p>不会。程序完全在本地离线运行，不包含联网上传、遥测或自动更新逻辑；生成过程只读写你选择的本地文件。</p></div>
+          </details>
+          <details class="faq">
+            <summary>支持哪些照片格式？</summary>
+            <div class="answer"><p>支持 JPG / JPEG / PNG / BMP / GIF / TIF / TIFF / WebP / HEIC / HEIF / MPO。HEIC/HEIF 由 pillow-heif 转换；大图可按设置压缩到最长边 2200 像素。</p></div>
+          </details>
+          <details class="faq">
+            <summary>没有 Excel 记录表也能用吗？</summary>
+            <div class="answer"><p>可以。记录表是可选的；程序会用目录名推断型号/项目/SN，并在可用时读取照片 EXIF 拍摄日期。没有记录数据时，拆机记录与 BOM 页面会自动跳过。</p></div>
+          </details>
+          <details class="faq">
+            <summary>支持 macOS 或 Linux 吗？</summary>
+            <div class="answer"><p>当前发布包与测试面向 Windows 10/11 x64。源码基于 Python 与 Tkinter，其他系统理论上可尝试运行，但不在当前支持范围内，未提供预编译包。</p></div>
+          </details>
+          <details class="faq">
+            <summary>可以商用吗？如何反馈问题？</summary>
+            <div class="answer"><p>项目以 MIT License 开源，可自由使用、修改与再分发；随程序分发的第三方组件许可见 <a href="https://github.com/HCLLVHM/teardown-report-generator/blob/main/THIRD_PARTY_LICENSES.md" target="_blank" rel="noopener">第三方许可说明</a>。问题与建议可通过 GitHub Issues / Discussions 反馈，提交前请移除真实数据。</p></div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section id="download" aria-labelledby="download-title">
+      <div class="wrap">
+        <div class="download-panel">
+          <div>
+            <h2 id="download-title">现在就开始生成下一份拆机报告</h2>
+            <p>下载 Windows 单文件程序，或浏览源码、示例报告与完整图文手册。所有示例均为合成 Demo 数据。</p>
+          </div>
+          <div class="download-actions">
+            <a class="btn btn-primary" href="https://github.com/HCLLVHM/teardown-report-generator/releases/latest" target="_blank" rel="noopener">下载最新版本</a>
+            <a class="btn btn-dark-ghost" href="使用手册.docx">下载使用手册</a>
+            <a class="btn btn-dark-ghost" href="https://github.com/HCLLVHM/teardown-report-generator" target="_blank" rel="noopener">前往 GitHub</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="#top"><img src="assets/logo.svg" alt="" width="30" height="30"><span>拆机报告生成器</span></a>
+          <p>把拆机照片文件夹和 Excel 记录表自动排版成 PPTX 报告。完全离线、开源 MIT、支持中 / EN / VI。示例数据均为程序合成，不含真实公司或客户资料。</p>
+        </div>
+        <div class="footer-links">
+          <a href="https://github.com/HCLLVHM/teardown-report-generator" target="_blank" rel="noopener">GitHub 仓库</a>
+          <a href="https://github.com/HCLLVHM/teardown-report-generator/releases" target="_blank" rel="noopener">Release 下载</a>
+          <a href="https://github.com/HCLLVHM/teardown-report-generator/issues" target="_blank" rel="noopener">问题反馈</a>
+          <a href="https://github.com/HCLLVHM/teardown-report-generator/discussions" target="_blank" rel="noopener">Discussions</a>
+          <a href="https://github.com/HCLLVHM/teardown-report-generator/blob/main/README.md" target="_blank" rel="noopener">README</a>
+          <a href="https://github.com/HCLLVHM/teardown-report-generator/blob/main/使用说明.md" target="_blank" rel="noopener">使用说明</a>
+          <a href="https://github.com/HCLLVHM/teardown-report-generator/blob/main/CHANGELOG.md" target="_blank" rel="noopener">更新日志</a>
+          <a href="https://github.com/HCLLVHM/teardown-report-generator/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">参与贡献</a>
+          <a href="https://github.com/HCLLVHM/teardown-report-generator/blob/main/SECURITY.md" target="_blank" rel="noopener">安全策略</a>
+          <a href="https://github.com/HCLLVHM/teardown-report-generator/blob/main/THIRD_PARTY_LICENSES.md" target="_blank" rel="noopener">第三方许可</a>
+          <a href="https://github.com/HCLLVHM/teardown-report-generator/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 HCLStudio · 拆机报告生成器 v1.3.0</span>
+        <span>示例数据仅用于演示 · 由 GitHub Pages 提供</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var btn = document.getElementById("menuBtn");
+      var nav = document.getElementById("nav");
+      if (btn && nav) {
+        btn.addEventListener("click", function () {
+          var open = nav.classList.toggle("open");
+          btn.setAttribute("aria-expanded", open ? "true" : "false");
+        });
+        nav.addEventListener("click", function (e) {
+          if (e.target && e.target.tagName === "A") {
+            nav.classList.remove("open");
+            btn.setAttribute("aria-expanded", "false");
+          }
+        });
+      }
+      document.querySelectorAll("[data-copy]").forEach(function (copyBtn) {
+        copyBtn.addEventListener("click", function () {
+          var target = document.getElementById(copyBtn.getAttribute("data-copy"));
+          if (!target) return;
+          var text = target.innerText.replace(/^DONE:.*$/m, "").trim();
+          function done() {
+            var old = copyBtn.textContent;
+            copyBtn.textContent = "已复制";
+            setTimeout(function () { copyBtn.textContent = old; }, 1600);
+          }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(done, function () {});
+          } else {
+            var range = document.createRange();
+            range.selectNodeContents(target);
+            var sel = window.getSelection();
+            sel.removeAllRanges();
+            sel.addRange(range);
+            try { document.execCommand("copy"); done(); } catch (err) {}
+            sel.removeAllRanges();
+          }
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

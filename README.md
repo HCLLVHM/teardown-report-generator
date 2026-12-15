@@ -3,15 +3,32 @@
 > 把照片文件夹和记录表自动排版成拆机报告 PowerPoint 的本地桌面工具。  
 > 完全本地运行：照片、记录表与生成的报告不会离开你的电脑。
 
-[English](README.en.md) | [使用说明](使用说明.md) | [图文手册](docs/使用手册.docx) | [示例报告](examples/demo-report.pptx)
+[English](README.en.md) | [项目主页](https://hcllvhm.github.io/teardown-report-generator/) | [使用说明](使用说明.md) | [图文手册](docs/使用手册.docx) | [示例报告](examples/demo-report.pptx)
 
+<p align="center">
+  <a href="https://github.com/HCLLVHM/teardown-report-generator/releases/latest"><img src="https://img.shields.io/badge/Download-v1.3.0-2ea44f?style=for-the-badge&logo=github" alt="下载最新版 v1.3.0"></a>
+  <a href="https://hcllvhm.github.io/teardown-report-generator/"><img src="https://img.shields.io/badge/Project_Page-Online-2563eb?style=for-the-badge&logo=githubpages" alt="项目主页"></a>
+</p>
+
+[![CI](https://github.com/HCLLVHM/teardown-report-generator/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/HCLLVHM/teardown-report-generator/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/HCLLVHM/teardown-report-generator?label=release)](https://github.com/HCLLVHM/teardown-report-generator/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/HCLLVHM/teardown-report-generator/total)](https://github.com/HCLLVHM/teardown-report-generator/releases)
 ![Python](https://img.shields.io/badge/Python-3.9%2B-3776AB?logo=python&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-green.svg)
 ![Platform](https://img.shields.io/badge/Platform-Windows-0078D6?logo=windows)
 
+**目录：** [适用场景](#适用场景) · [功能](#功能) · [界面与示例效果](#界面与示例效果) · [快速开始](#快速开始) · [照片目录结构](#照片目录结构) · [示例报告](#示例报告) · [项目结构](#项目结构) · [打包为单文件程序](#打包为单文件程序) · [隐私与数据安全](#隐私与数据安全) · [开发与测试](#开发与测试) · [社区与文档](#社区与文档) · [许可](#许可)
+
 <p align="center">
   <img src="docs/shots/ui-main-zh.png" width="720" alt="拆机报告生成器主界面">
 </p>
+
+## 适用场景
+
+- **硬件 / 品质 / 测试实验室**：拆机检查、失效分析、来料检验等需要把过程照片与记录整理成统一报告的场景。
+- **多 SN 批量归档**：一次扫描多个型号、项目或序列号，自动分页、编号并合并或分文件导出。
+- **需要标准化模板的团队**：继续用 Excel 维护 SN、拆机记录与 BOM，让程序负责匹配与 PPT 排版。
+- **希望数据不出本机**：离线桌面程序，照片、记录表与报告不会上传。
 
 ## 功能
 
@@ -38,7 +55,11 @@
 
 ## 快速开始
 
-### 1. 安装依赖
+### 直接下载（推荐普通用户）
+
+前往 [Releases](https://github.com/HCLLVHM/teardown-report-generator/releases/latest) 下载 `teardown-report-generator-v1.3.0.zip`，解压后双击 `拆机报告生成器.exe` 即可使用，无需安装 Python。压缩包内含程序、背景模板、记录表模板、使用说明、图文手册、示例照片、示例报告与截图。
+
+### 从源码运行：安装依赖
 
 需要 Python 3.9+，并确保 Tkinter 可用（Windows 官方 Python 安装包默认包含）。
 
@@ -50,7 +71,7 @@ python -m pip install -r requirements.txt
 
 > HEIC/HEIF 支持依赖 `pillow-heif`，已包含在 `requirements.txt` 中；若不需要处理 HEIC，可跳过安装，程序会自动回退。
 
-### 2. 运行
+### 从源码运行：启动界面
 
 ```bash
 python 拆机报告生成器.py
@@ -62,7 +83,7 @@ python 拆机报告生成器.py
 - 记录表：`examples/demo-record.xlsx`
 - 输出：`examples/demo-report.pptx`
 
-### 3. 命令行
+### 命令行模式
 
 ```bash
 python 拆机报告生成器.py --cli \
@@ -134,14 +155,14 @@ tools/                   # 开发/构建工具（生成演示素材、手册、�
 
 ## 打包为单文件程序
 
-仓库提供 PyInstaller 配置，可自行打包：
+[Releases](https://github.com/HCLLVHM/teardown-report-generator/releases) 提供 Windows 单文件程序；也可以自行打包：
 
 ```bash
 pip install -r requirements-dev.txt
 pyinstaller 拆机报告生成器.spec
 ```
 
-打包产物输出到 `dist/`。本仓库不强制要求发布可执行文件；从源码运行即可使用全部功能。
+打包产物输出到 `dist/`。维护者可使用 `tools/make_release.py` 生成发布压缩包与 `SHA256SUMS.txt`，或手动触发仓库中的 **Build Release Assets** GitHub Actions 工作流；普通 CI 不会构建可执行文件。
 
 ## 隐私与数据安全
 
@@ -162,8 +183,15 @@ python tests/test_heic.py
 python tests/check_i18n.py
 ```
 
-部分测试涉及 GUI 截图、Word 手册生成或 Windows 自动化（`win32com`），仅在 Windows 上运行；完整说明见 [使用说明](使用说明.md)。
+其中核心回归测试与 CLI 冒烟测试会在 GitHub Actions 的 Windows 环境（Python 3.11 / 3.12）自动运行。部分测试涉及 GUI 截图、Word 手册生成或 Windows 自动化（`win32com`），仅在 Windows 上运行；完整说明见 [使用说明](使用说明.md) 与 [CONTRIBUTING.md](CONTRIBUTING.md)。
+
+## 社区与文档
+
+- [项目主页](https://hcllvhm.github.io/teardown-report-generator/)：在线介绍、截图与下载入口
+- [参与贡献](CONTRIBUTING.md) · [安全策略](SECURITY.md) · [更新日志](CHANGELOG.md) · [第三方许可](THIRD_PARTY_LICENSES.md)
+- 使用问题与交流：[GitHub Discussions](https://github.com/HCLLVHM/teardown-report-generator/discussions)
+- Bug 与功能建议：请使用仓库的 Issue 模板；提交前请移除任何真实照片、序列号、客户或公司信息。
 
 ## 许可
 
-本项目基于 [MIT License](LICENSE) 开源。模板与依赖库遵循各自的许可协议。
+本项目基于 [MIT License](LICENSE) 开源。模板与依赖库遵循各自的许可协议，详见 [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)。

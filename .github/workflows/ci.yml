@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PYTHONUTF8: "1"
+  PYTHONIOENCODING: "utf-8"
+
+jobs:
+  test:
+    name: Test on Windows / Python ${{ matrix.python-version }}
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt -r requirements-dev.txt
+
+      - name: Run core regression tests
+        shell: bash
+        run: |
+          set -e
+          python tests/smoke_core.py
+          python tests/test_meta_edge.py
+          python tests/test_per_sn_names.py
+          python tests/check_i18n.py
+          python tests/e2e_build.py
+          python tests/test_heic.py
+
+      - name: Smoke test command line mode
+        shell: bash
+        run: |
+          set -e
+          python 拆机报告生成器.py --cli -i examples/demo-photos -x examples/demo-record.xlsx -t 背景.pptx -o tests/ci-output.pptx
+          python -c "from pathlib import Path; from pptx import Presentation; p = Path('tests/ci-output.pptx'); assert p.exists() and p.stat().st_size > 100000, 'CLI output missing'; print('CLI slides:', len(Presentation(str(p)).slides))"

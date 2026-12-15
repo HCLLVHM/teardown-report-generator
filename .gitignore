@@ -16,6 +16,7 @@ tests/ui*_cfg.json
 # Test artifacts
 tests/heic_out.pptx
 tests/out_*.pptx
+tests/ci-output*.pptx
 tests/per_sn/
 tests/per_dup/
 tests/tmp_*/

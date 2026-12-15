@@ -3,15 +3,32 @@
 > Turn photo folders and a record sheet into a formatted teardown report in PowerPoint — a local desktop app for Windows.  
 > Runs fully offline: photos, spreadsheets and generated reports never leave your computer.
 
-[简体中文](README.md) | [Chinese usage guide](使用说明.md) | [Manual (Chinese DOCX)](docs/使用手册.docx) | [Sample report](examples/demo-report.pptx)
+[简体中文](README.md) | [Project page](https://hcllvhm.github.io/teardown-report-generator/) | [Chinese usage guide](使用说明.md) | [Manual (Chinese DOCX)](docs/使用手册.docx) | [Sample report](examples/demo-report.pptx)
 
+<p align="center">
+  <a href="https://github.com/HCLLVHM/teardown-report-generator/releases/latest"><img src="https://img.shields.io/badge/Download-v1.3.0-2ea44f?style=for-the-badge&logo=github" alt="Download latest v1.3.0"></a>
+  <a href="https://hcllvhm.github.io/teardown-report-generator/"><img src="https://img.shields.io/badge/Project_Page-Online-2563eb?style=for-the-badge&logo=githubpages" alt="Project page"></a>
+</p>
+
+[![CI](https://github.com/HCLLVHM/teardown-report-generator/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/HCLLVHM/teardown-report-generator/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/HCLLVHM/teardown-report-generator?label=release)](https://github.com/HCLLVHM/teardown-report-generator/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/HCLLVHM/teardown-report-generator/total)](https://github.com/HCLLVHM/teardown-report-generator/releases)
 ![Python](https://img.shields.io/badge/Python-3.9%2B-3776AB?logo=python&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-green.svg)
 ![Platform](https://img.shields.io/badge/Platform-Windows-0078D6?logo=windows)
 
+**Contents:** [Who is it for](#who-is-it-for) · [Features](#features) · [Screenshots & sample output](#screenshots--sample-output) · [Quick start](#quick-start) · [Photo folder layout](#photo-folder-layout) · [Sample files](#sample-files) · [Project structure](#project-structure) · [Build a single-file executable](#build-a-single-file-executable) · [Privacy & data safety](#privacy--data-safety) · [Development & tests](#development--tests) · [Community & docs](#community--docs) · [License](#license)
+
 <p align="center">
   <img src="docs/shots/ui-main-en.png" width="720" alt="Teardown Report Generator main window">
 </p>
+
+## Who is it for?
+
+- **Hardware, quality and test labs** that need consistent teardown, failure-analysis and incoming-inspection reports from photos and records.
+- **Multi-SN batch archiving** across models, projects and serial numbers with automatic pagination, numbering and merged or per-SN output.
+- **Teams with a standard report template** that keep SNs, teardown records and BOM data in Excel and want the tool to handle matching and PPT layout.
+- **Offline / privacy-sensitive workflows** where photos, spreadsheets and reports must stay on the local PC.
 
 ## Features
 
@@ -38,7 +55,11 @@
 
 ## Quick start
 
-### 1. Install dependencies
+### Download the release (recommended)
+
+Download `teardown-report-generator-v1.3.0.zip` from [Releases](https://github.com/HCLLVHM/teardown-report-generator/releases/latest), unzip it and double-click `拆机报告生成器.exe`. No Python installation is needed. The package includes the program, background template, record sheet template, usage guide, manual, demo photos, sample report and screenshots.
+
+### Run from source: install dependencies
 
 Requires Python 3.9+ with Tkinter available (included in the official Windows Python installer).
 
@@ -50,7 +71,7 @@ python -m pip install -r requirements.txt
 
 > HEIC/HEIF support needs `pillow-heif`, which is listed in `requirements.txt`. Without it the app falls back gracefully and skips HEIC support.
 
-### 2. Run
+### Run from source: launch the app
 
 ```bash
 python 拆机报告生成器.py
@@ -62,7 +83,7 @@ Pick a photo root folder, an optional record sheet, a PPT template and an output
 - Record sheet: `examples/demo-record.xlsx`
 - Output: `examples/demo-report.pptx`
 
-### 3. Command line
+### Command line mode
 
 ```bash
 python 拆机报告生成器.py --cli \
@@ -134,14 +155,14 @@ tools/                   # Dev/build tools (demo assets, manual, icons, etc.)
 
 ## Build a single-file executable
 
-A PyInstaller spec is included if you want to build one yourself:
+Windows builds are available on [Releases](https://github.com/HCLLVHM/teardown-report-generator/releases); you can also build one yourself:
 
 ```bash
 pip install -r requirements-dev.txt
 pyinstaller 拆机报告生成器.spec
 ```
 
-The output goes to `dist/`. Prebuilt binaries are not required; running from source provides all features.
+The output goes to `dist/`. Maintainers can run `tools/make_release.py` to create the release ZIP and `SHA256SUMS.txt`, or manually trigger the **Build Release Assets** GitHub Actions workflow; regular CI never builds or publishes executables.
 
 ## Privacy & data safety
 
@@ -162,8 +183,15 @@ python tests/test_heic.py
 python tests/check_i18n.py
 ```
 
-Some tests involve GUI screenshots, Word manual generation or Windows automation (`win32com`) and only run on Windows. See the Chinese [usage guide](使用说明.md) for details.
+The core regression tests and CLI smoke test run automatically on GitHub Actions for Windows (Python 3.11 / 3.12). Some tests involve GUI screenshots, Word manual generation or Windows automation (`win32com`) and only run on Windows. See the Chinese [usage guide](使用说明.md) and [CONTRIBUTING.md](CONTRIBUTING.md) for details.
+
+## Community & docs
+
+- [Project page](https://hcllvhm.github.io/teardown-report-generator/) — online overview, screenshots and downloads
+- [Contributing](CONTRIBUTING.md) · [Security policy](SECURITY.md) · [Changelog](CHANGELOG.md) · [Third-party licenses](THIRD_PARTY_LICENSES.md)
+- Questions and discussion: [GitHub Discussions](https://github.com/HCLLVHM/teardown-report-generator/discussions)
+- Bugs and feature requests: use the issue templates and remove any real photos, serial numbers, customer or company data before submitting.
 
 ## License
 
-Released under the [MIT License](LICENSE). Templates and dependencies remain under their respective licenses.
+Released under the [MIT License](LICENSE). Templates and dependencies remain under their respective licenses; see [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) for a summary.

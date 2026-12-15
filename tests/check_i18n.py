@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 import sys, importlib.util
 from pathlib import Path
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from core import i18n
