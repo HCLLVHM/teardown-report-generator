@@ -3,11 +3,11 @@
 > 把照片文件夹和记录表自动排版成拆机报告 PowerPoint 的本地桌面工具。  
 > 完全本地运行：照片、记录表与生成的报告不会离开你的电脑。
 
-[English](README.en.md) | [项目主页](https://hcllvhm.github.io/teardown-report-generator/) | [使用说明](使用说明.md) | [图文手册](docs/使用手册.docx) | [示例报告](examples/demo-report.pptx)
+[English](README.en.md) | [项目主页](https://www.labdrop.top/teardown-report-generator/) | [使用说明](使用说明.md) | [图文手册](docs/使用手册.docx) | [示例报告](examples/demo-report.pptx)
 
 <p align="center">
   <a href="https://github.com/HCLLVHM/teardown-report-generator/releases/latest"><img src="https://img.shields.io/badge/Download-v1.3.0-2ea44f?style=for-the-badge&logo=github" alt="下载最新版 v1.3.0"></a>
-  <a href="https://hcllvhm.github.io/teardown-report-generator/"><img src="https://img.shields.io/badge/Project_Page-Online-2563eb?style=for-the-badge&logo=githubpages" alt="项目主页"></a>
+  <a href="https://www.labdrop.top/teardown-report-generator/"><img src="https://img.shields.io/badge/Project_Page-Online-2563eb?style=for-the-badge&logo=githubpages" alt="项目主页"></a>
 </p>
 
 [![CI](https://github.com/HCLLVHM/teardown-report-generator/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/HCLLVHM/teardown-report-generator/actions/workflows/ci.yml)
@@ -187,7 +187,7 @@ python tests/check_i18n.py
 
 ## 社区与文档
 
-- [项目主页](https://hcllvhm.github.io/teardown-report-generator/)：在线介绍、截图与下载入口
+- [项目主页](https://www.labdrop.top/teardown-report-generator/)：在线介绍、截图与下载入口
 - [参与贡献](CONTRIBUTING.md) · [安全策略](SECURITY.md) · [更新日志](CHANGELOG.md) · [第三方许可](THIRD_PARTY_LICENSES.md)
 - 使用问题与交流：[GitHub Discussions](https://github.com/HCLLVHM/teardown-report-generator/discussions)
 - Bug 与功能建议：请使用仓库的 Issue 模板；提交前请移除任何真实照片、序列号、客户或公司信息。

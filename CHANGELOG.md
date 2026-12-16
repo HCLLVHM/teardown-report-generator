@@ -6,7 +6,7 @@
 
 ### Added
 
-- GitHub Pages 项目主页（[在线访问](https://hcllvhm.github.io/teardown-report-generator/)）。
+- GitHub Pages 项目主页（[在线访问](https://www.labdrop.top/teardown-report-generator/)）。
 - GitHub Actions：Windows 回归测试 CI、CodeQL 代码扫描，以及仅由维护者手动触发的 Release 打包工作流。
 - 社区协作文件：Issue 模板、PR 模板、[CONTRIBUTING.md](CONTRIBUTING.md)、[SECURITY.md](SECURITY.md)、[THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)、Dependabot 配置。
 - 仓库新增 1280×640 Social Preview 预览图。

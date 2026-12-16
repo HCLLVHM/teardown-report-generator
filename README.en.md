@@ -3,11 +3,11 @@
 > Turn photo folders and a record sheet into a formatted teardown report in PowerPoint — a local desktop app for Windows.  
 > Runs fully offline: photos, spreadsheets and generated reports never leave your computer.
 
-[简体中文](README.md) | [Project page](https://hcllvhm.github.io/teardown-report-generator/) | [Chinese usage guide](使用说明.md) | [Manual (Chinese DOCX)](docs/使用手册.docx) | [Sample report](examples/demo-report.pptx)
+[简体中文](README.md) | [Project page](https://www.labdrop.top/teardown-report-generator/) | [Chinese usage guide](使用说明.md) | [Manual (Chinese DOCX)](docs/使用手册.docx) | [Sample report](examples/demo-report.pptx)
 
 <p align="center">
   <a href="https://github.com/HCLLVHM/teardown-report-generator/releases/latest"><img src="https://img.shields.io/badge/Download-v1.3.0-2ea44f?style=for-the-badge&logo=github" alt="Download latest v1.3.0"></a>
-  <a href="https://hcllvhm.github.io/teardown-report-generator/"><img src="https://img.shields.io/badge/Project_Page-Online-2563eb?style=for-the-badge&logo=githubpages" alt="Project page"></a>
+  <a href="https://www.labdrop.top/teardown-report-generator/"><img src="https://img.shields.io/badge/Project_Page-Online-2563eb?style=for-the-badge&logo=githubpages" alt="Project page"></a>
 </p>
 
 [![CI](https://github.com/HCLLVHM/teardown-report-generator/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/HCLLVHM/teardown-report-generator/actions/workflows/ci.yml)
@@ -187,7 +187,7 @@ The core regression tests and CLI smoke test run automatically on GitHub Actions
 
 ## Community & docs
 
-- [Project page](https://hcllvhm.github.io/teardown-report-generator/) — online overview, screenshots and downloads
+- [Project page](https://www.labdrop.top/teardown-report-generator/) — online overview, screenshots and downloads
 - [Contributing](CONTRIBUTING.md) · [Security policy](SECURITY.md) · [Changelog](CHANGELOG.md) · [Third-party licenses](THIRD_PARTY_LICENSES.md)
 - Questions and discussion: [GitHub Discussions](https://github.com/HCLLVHM/teardown-report-generator/discussions)
 - Bugs and feature requests: use the issue templates and remove any real photos, serial numbers, customer or company data before submitting.
