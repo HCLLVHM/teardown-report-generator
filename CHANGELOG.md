@@ -39,5 +39,5 @@
 - 匹配 Excel 记录表（SN_List / Teardown_Record / BOM）与可配置报告编号规则。
 
 [Unreleased]: https://github.com/HCLLVHM/teardown-report-generator/compare/v1.4.0...HEAD
-[1.4.0]: https://assets.labdrop.top/apps/teardown-report-generator/releases/1.4.0/teardown-report-generator-v1.4.0.zip
+[1.4.0]: https://github.com/HCLLVHM/teardown-report-generator/releases/tag/v1.4.0
 [1.3.0]: https://github.com/HCLLVHM/teardown-report-generator/releases/tag/v1.3.0

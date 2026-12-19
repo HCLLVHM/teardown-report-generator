@@ -6,12 +6,12 @@
 [English](README.en.md) | [项目主页](https://www.labdrop.top/teardown-report-generator/) | [使用说明](使用说明.md) | [图文手册](docs/使用手册.docx) | [示例报告](examples/demo-report.pptx)
 
 <p align="center">
-  <a href="https://assets.labdrop.top/apps/teardown-report-generator/releases/1.4.0/teardown-report-generator-v1.4.0.zip"><img src="https://img.shields.io/badge/Download-v1.4.0-2ea44f?style=for-the-badge&logo=github" alt="下载最新版 v1.4.0"></a>
+  <a href="https://github.com/HCLLVHM/teardown-report-generator/releases/download/v1.4.0/teardown-report-generator-v1.4.0.zip"><img src="https://img.shields.io/badge/Download-v1.4.0-2ea44f?style=for-the-badge&logo=github" alt="下载最新版 v1.4.0"></a>
   <a href="https://www.labdrop.top/teardown-report-generator/"><img src="https://img.shields.io/badge/Project_Page-Online-2563eb?style=for-the-badge&logo=githubpages" alt="项目主页"></a>
 </p>
 
 [![CI](https://github.com/HCLLVHM/teardown-report-generator/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/HCLLVHM/teardown-report-generator/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/badge/release-v1.4.0-2ea44f)](https://assets.labdrop.top/apps/teardown-report-generator/releases/1.4.0/teardown-report-generator-v1.4.0.zip)
+[![Release](https://img.shields.io/badge/release-v1.4.0-2ea44f)](https://github.com/HCLLVHM/teardown-report-generator/releases/download/v1.4.0/teardown-report-generator-v1.4.0.zip)
 [![Downloads](https://img.shields.io/github/downloads/HCLLVHM/teardown-report-generator/total)](https://github.com/HCLLVHM/teardown-report-generator/releases)
 ![Python](https://img.shields.io/badge/Python-3.9%2B-3776AB?logo=python&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-green.svg)
@@ -57,7 +57,7 @@
 
 ### 直接下载（推荐普通用户）
 
-前往 [下载页](https://assets.labdrop.top/apps/teardown-report-generator/releases/1.4.0/teardown-report-generator-v1.4.0.zip) 下载 `teardown-report-generator-v1.4.0.zip`，解压后双击 `拆机报告生成器.exe` 即可使用，无需安装 Python。压缩包内含程序、背景模板、记录表模板、使用说明、图文手册、示例照片、示例报告与截图。
+前往 [GitHub Releases](https://github.com/HCLLVHM/teardown-report-generator/releases/download/v1.4.0/teardown-report-generator-v1.4.0.zip) 下载 `teardown-report-generator-v1.4.0.zip`，解压后双击 `拆机报告生成器.exe` 即可使用，无需安装 Python。压缩包内含程序、背景模板、记录表模板、使用说明、图文手册、示例照片、示例报告与截图。
 
 ### 从源码运行：安装依赖
 
@@ -155,7 +155,7 @@ tools/                   # 开发/构建工具（生成演示素材、手册、�
 
 ## 打包为单文件程序
 
-[下载页](https://assets.labdrop.top/apps/teardown-report-generator/releases/1.4.0/teardown-report-generator-v1.4.0.zip) 提供 Windows 单文件程序；也可以自行打包：
+[GitHub Releases](https://github.com/HCLLVHM/teardown-report-generator/releases/download/v1.4.0/teardown-report-generator-v1.4.0.zip) 提供 Windows 单文件程序；也可以自行打包：
 
 ```bash
 pip install -r requirements-dev.txt
