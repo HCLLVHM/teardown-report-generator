@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""拆机报告生成器 V1.3 —— 图形界面（图标 / 默认值 / 一键生成 / 三语）。
+"""拆机报告生成器 V1.4 —— 图形界面（图标 / 默认值 / 一键生成 / 三语）。
 
 用法：
     python 拆机报告生成器.py            打开界面
@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import ctypes
+import json
 import os
 import queue
 import subprocess
@@ -22,14 +23,14 @@ import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 from tkinter.scrolledtext import ScrolledText
 
-from core import VERSION, i18n, pipeline
+from core import VERSION, health, i18n, pipeline, template as tplmod
 from core.config import app_dir, bundled_dir, find_template, load_config, save_user_config
 from core.config import config_path as user_config_path
 from core.i18n import normalize_lang
 from core.photos import scan_photos
 
 APP_TITLE = "拆机报告生成器"
-APP_ID = "HCLStudio.TeardownReportGenerator"
+APP_ID = "LuxshareICT.TeardownReportGenerator"
 PER_PAGE_CHOICES = ["6", "9", "12", "16"]
 LANG_CODES = [code for code, _ in i18n.LANGS]
 LANG_INDEX = {code: i for i, code in enumerate(LANG_CODES)}
@@ -237,6 +238,142 @@ UI_T["vi"].update({
     "grid_result": "{c} × {r} = {p} ảnh",
 })
 
+
+GROUP_ORDER = ["single", "sn", "project", "customer", "date", "batch"]
+UI_T["zh"].update({
+    "grp_source": "① 选择照片文件夹与输出",
+    "grp_settings": "② 报告设置",
+    "group_label": "输出方式",
+    "group_single": "合并为一个 PPT（推荐）",
+    "group_sn": "每个 SN 一份",
+    "group_project": "每个测试项目一份",
+    "group_customer": "每个客户一份",
+    "group_date": "每个日期一份",
+    "group_batch": "每个批次一份",
+    "opt_issues": "数据体检页（有问题时）",
+    "open_report": "打开报告",
+    "view_issues": "查看问题清单",
+    "preflight": "预检",
+    "template_cfg": "模板配置…",
+    "issues_title": "数据预检 / 问题清单",
+    "issues_found": "预检：{e} 个错误，{w} 个警告",
+    "issues_none": "未发现问题。",
+    "relocate_output": "输出文件正被其他程序占用。是否重新选择输出路径？",
+    "preflight_running": "正在预检…",
+    "preflight_done": "预检完成：{e} 个错误，{w} 个警告",
+    "retry": "重试失败项",
+    "retry_none": "没有需要重试的失败项",
+    "retry_log": "重试失败项（重新生成，未变化照片走缓存）",
+    "issues_file": "问题清单：{path}",
+    "tpl_title": "模板与样式配置",
+    "tpl_current": "当前模板：{path}",
+    "tpl_import": "导入 PPT 模板…",
+    "tpl_check": "检查模板",
+    "tpl_save": "保存",
+    "tpl_close": "关闭",
+    "tpl_imported": "已选择模板：{name}",
+    "tpl_ok": "模板与样式检查通过。",
+    "tpl_errors": "发现 {n} 个错误，请修正后再保存。",
+    "tpl_saved": "模板配置已保存。",
+    "tpl_browse": "浏览…",
+    "issue_error": "错误",
+    "issue_warn": "警告",
+})
+UI_T["en"].update({
+    "grp_source": "1. Photo folder & output",
+    "grp_settings": "2. Report settings",
+    "group_label": "Output",
+    "group_single": "One merged PPT (recommended)",
+    "group_sn": "One PPT per SN",
+    "group_project": "One PPT per test project",
+    "group_customer": "One PPT per customer",
+    "group_date": "One PPT per date",
+    "group_batch": "One PPT per batch",
+    "opt_issues": "Data check page (if issues)",
+    "open_report": "Open report",
+    "view_issues": "View issue list",
+    "preflight": "Preflight",
+    "template_cfg": "Template setup…",
+    "issues_title": "Preflight / Issue list",
+    "issues_found": "Preflight: {e} errors, {w} warnings",
+    "issues_none": "No issues found.",
+    "relocate_output": "The output file is locked by another program. Choose another output path?",
+    "preflight_running": "Running preflight…",
+    "preflight_done": "Preflight done: {e} errors, {w} warnings",
+    "retry": "Retry failed",
+    "retry_none": "Nothing to retry",
+    "retry_log": "Retrying failed items (unchanged photos use cache)",
+    "issues_file": "Issue list: {path}",
+    "tpl_title": "Template & style setup",
+    "tpl_current": "Current template: {path}",
+    "tpl_import": "Import PPT template…",
+    "tpl_check": "Check template",
+    "tpl_save": "Save",
+    "tpl_close": "Close",
+    "tpl_imported": "Template selected: {name}",
+    "tpl_ok": "Template and style checks passed.",
+    "tpl_errors": "{n} error(s) found; fix before saving.",
+    "tpl_saved": "Template setup saved.",
+    "tpl_browse": "Browse…",
+    "issue_error": "Error",
+    "issue_warn": "Warning",
+})
+UI_T["vi"].update({
+    "grp_source": "1. Thư mục ảnh và đầu ra",
+    "grp_settings": "2. Cài đặt báo cáo",
+    "group_label": "Đầu ra",
+    "group_single": "Gộp một PPT (khuyến nghị)",
+    "group_sn": "Mỗi SN một PPT",
+    "group_project": "Mỗi dự án một PPT",
+    "group_customer": "Mỗi khách hàng một PPT",
+    "group_date": "Mỗi ngày một PPT",
+    "group_batch": "Mỗi lô một PPT",
+    "opt_issues": "Trang kiểm tra dữ liệu (nếu có)",
+    "open_report": "Mở báo cáo",
+    "view_issues": "Xem danh sách vấn đề",
+    "preflight": "Kiểm tra trước",
+    "template_cfg": "Cấu hình mẫu…",
+    "issues_title": "Kiểm tra trước / Vấn đề",
+    "issues_found": "Kiểm tra trước: {e} lỗi, {w} cảnh báo",
+    "issues_none": "Không có vấn đề.",
+    "relocate_output": "Tệp đầu ra đang bị chương trình khác chiếm dụng. Chọn đường dẫn đầu ra khác?",
+    "preflight_running": "Đang kiểm tra trước…",
+    "preflight_done": "Kiểm tra xong: {e} lỗi, {w} cảnh báo",
+    "retry": "Thử lại mục lỗi",
+    "retry_none": "Không có mục cần thử lại",
+    "retry_log": "Thử lại mục lỗi (ảnh không đổi dùng bộ đệm)",
+    "issues_file": "Danh sách vấn đề: {path}",
+    "tpl_title": "Cấu hình mẫu & kiểu",
+    "tpl_current": "Mẫu hiện tại: {path}",
+    "tpl_import": "Nhập mẫu PPT…",
+    "tpl_check": "Kiểm tra mẫu",
+    "tpl_save": "Lưu",
+    "tpl_close": "Đóng",
+    "tpl_imported": "Đã chọn mẫu: {name}",
+    "tpl_ok": "Kiểm tra mẫu và kiểu đạt.",
+    "tpl_errors": "Có {n} lỗi; sửa trước khi lưu.",
+    "tpl_saved": "Đã lưu cấu hình mẫu.",
+    "tpl_browse": "Chọn…",
+    "issue_error": "Lỗi",
+    "issue_warn": "Cảnh báo",
+})
+TPL_LABELS = {
+    "zh": {k: v for k, v in tplmod.STYLE_FIELDS},
+    "en": {"cover_title": "Cover title", "cover_subtitle": "Cover subtitle",
+           "header_text": "Header text", "footer_text": "Footer text",
+           "logo_path": "Logo", "font_name": "Latin font", "font_name_cjk": "CJK font",
+           "title_font": "Title size", "caption_font": "Caption size",
+           "accent_color": "Accent color", "text_color": "Text color",
+           "muted_color": "Muted color", "photos_per_page": "Photos per page"},
+    "vi": {"cover_title": "Tiêu đề bìa", "cover_subtitle": "Phụ đề bìa",
+           "header_text": "Văn bản đầu trang", "footer_text": "Văn bản chân trang",
+           "logo_path": "Logo", "font_name": "Phông chữ Latin",
+           "font_name_cjk": "Phông chữ CJK", "title_font": "Cỡ tiêu đề",
+           "caption_font": "Cỡ chú thích", "accent_color": "Màu nhấn",
+           "text_color": "Màu chữ", "muted_color": "Màu chữ phụ",
+           "photos_per_page": "Ảnh mỗi trang"},
+}
+
 HELP = {
     "zh": """拆机报告生成器 v{ver}
 
@@ -362,6 +499,51 @@ Giao diện: 中文 / English / Tiếng Việt. Ngôn ngữ báo cáo chọn ri�
 }
 
 
+_HELP_EXTRA = {
+    "zh": """
+九、V1.4 新增
+· 输出方式可选：合并一个 PPT、每个 SN / 测试项目 / 客户 / 日期 / 批次 一份；
+  分份输出时在输出文件旁的“同名文件夹”里生成，重名自动加 _2。
+· 「预检」会在生成前检查坏图、HEIC 不支持、重复 SN、空目录、记录表字段与输出占用，
+  问题清单窗口逐条列出照片 / SN / Excel 行号；问题清单也会写成 <输出名>_issues.txt。
+· 生成中单张照片失败会跳过并记入失败项；完成后可点「重试失败项」。
+· 照片压缩结果有磁盘缓存，未变化的照片再次生成会直接复用。
+· 输出文件被 PowerPoint 占用时会提示，并在第①步重新选择输出文件即可。
+· 「模板配置…」可导入 PPT 模板并设置封面标题/副标题、页眉、页脚、Logo、字体、
+  配色和每页照片数，并即时检查；设置自动保存，下次打开继续生效。
+· 生成按钮始终是「生成报告」，完成后点独立的「打开报告」查看结果。
+""",
+    "en": """
+9) V1.4 additions
+- Output can be one merged PPT or one PPT per SN / test project / customer / date / batch.
+  Grouped outputs go into a same-named folder next to the output path (duplicates get _2).
+- Preflight checks bad images, unsupported HEIC, duplicate SNs, empty folders, record-sheet
+  columns and output locks; the issue list shows each photo / SN / Excel row and is also
+  written to <output>_issues.txt.
+- A failed photo is skipped and listed; use Retry failed to regenerate after fixing it.
+- Prepared photos are cached on disk, so unchanged photos are reused.
+- If the output is open in PowerPoint you get a clear message; choose another output file.
+- Template setup imports a PPT template and edits cover title/subtitle, header, footer,
+  logo, fonts, colors and photos per page, with live checks; settings save automatically.
+- Generate stays on the button after completion; use the separate Open report button.
+""",
+    "vi": """
+9) V1.4 bổ sung
+- Có thể xuất một PPT gộp hoặc mỗi SN / dự án / khách hàng / ngày / lô một PPT;
+  khi tách nhóm sẽ tạo thư mục cùng tên cạnh tệp đầu ra (trùng tên thêm _2).
+- Kiểm tra trước sẽ báo ảnh lỗi, HEIC không hỗ trợ, SN trùng, thư mục trống, cột bảng ghi
+  và tệp đầu ra bị khóa; danh sách hiển thị từng ảnh / SN / dòng Excel.
+- Ảnh lỗi khi tạo sẽ được bỏ qua và ghi lại; dùng Thử lại mục lỗi sau khi sửa.
+- Ảnh đã nén được lưu đệm trên đĩa nên lần sau tạo lại sẽ dùng lại.
+- Tệp đầu ra đang mở trong PowerPoint sẽ có thông báo rõ; chọn tệp khác ở bước 1.
+- Cấu hình mẫu cho phép nhập PPT, sửa tiêu đề bìa, đầu/chân trang, logo, phông, màu
+  và số ảnh mỗi trang, có kiểm tra; cài đặt tự động lưu.
+- Nút Tạo báo cáo luôn giữ nguyên; sau khi xong bấm nút Mở báo cáo riêng.
+""",
+}
+for _k in list(HELP):
+    HELP[_k] = HELP[_k] + _HELP_EXTRA.get(_k, "")
+
 def resource_path(*parts) -> Path:
     for base in (bundled_dir(), app_dir(), Path(__file__).resolve().parent):
         p = base.joinpath(*parts)
@@ -433,7 +615,13 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("-t", "--template", help="PPT template (default: 背景.pptx next to the app)")
     p.add_argument("-x", "--excel", help="record sheet .xlsx/.xlsm/.csv (optional)")
     p.add_argument("-c", "--config", help="配置文件路径")
-    p.add_argument("--mode", choices=["single", "per-sn"], default="single")
+    p.add_argument("--mode", choices=["single", "per-sn"], default=None,
+                   help="兼容写法：single 或 per-sn（等同 --group-by sn）")
+    p.add_argument("--group-by", choices=["single", "sn", "project", "customer", "date", "batch"],
+                   default=None, help="输出分组方式")
+    p.add_argument("--dry-run", action="store_true", help="只预检，不生成报告")
+    p.add_argument("--json", action="store_true", help="以 JSON 输出结果（便于自动化）")
+    p.add_argument("--json-out", default=None, help="把 JSON 结果写入指定文件")
     p.add_argument("--report-lang", choices=["en", "zh", "vi"], default=None)
     p.add_argument("--per-page", type=int, default=None)
     p.add_argument("--layout", choices=["auto", "fixed"], default=None,
@@ -454,14 +642,48 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--open", action="store_true")
     p.add_argument("--cli", action="store_true")
     p.add_argument("-v", "--verbose", action="store_true")
+    p.add_argument("--version", action="version", version="%(prog)s " + VERSION)
     return p
+
+
+def _cli_payload(args, payload):
+    text = json.dumps(payload, ensure_ascii=False, indent=2)
+    if getattr(args, "json", False):
+        print(text)
+    if getattr(args, "json_out", None):
+        try:
+            out = Path(args.json_out)
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_text(text, encoding="utf-8")
+        except OSError as exc:
+            print("ERROR: cannot write --json-out: %s" % exc)
+    return int(payload.get("exit_code", 0))
+
+
+def _cli_fail(args, message, code, issues=None):
+    if not getattr(args, "json", False):
+        print("ERROR: %s" % message)
+    payload = {"ok": False, "exit_code": code, "error": message, "dry_run": bool(getattr(args, "dry_run", False))}
+    if issues is not None:
+        payload["issues"] = issues
+    return _cli_payload(args, payload)
 
 
 def run_cli(args) -> int:
     cfg = load_config(args.config)
+    lang = cfg.get("ui_lang", "zh")
     if args.report_lang:
         cfg["report_lang"] = args.report_lang
-    cfg["mode"] = "per_sn" if args.mode == "per-sn" else "single"
+    if args.group_by:
+        group = args.group_by
+    elif args.mode == "per-sn":
+        group = "sn"
+    elif args.mode == "single":
+        group = "single"
+    else:
+        group = cfg.get("group_by") or ("sn" if cfg.get("mode") == "per_sn" else "single")
+    cfg["group_by"] = pipeline.normalize_group_by(group)
+    cfg["mode"] = "per_sn" if cfg["group_by"] == "sn" else "single"
     if args.per_page:
         cfg["photos_per_page"] = args.per_page
     if args.layout:
@@ -473,7 +695,7 @@ def run_cli(args) -> int:
             cfg["grid_rows"] = max(1, min(8, int(gr)))
             cfg["layout_mode"] = "fixed"
         except Exception:
-            raise SystemExit("--grid expects COLxROW, e.g. 4x3")
+            return _cli_fail(args, "--grid expects COLxROW, e.g. 4x3", 2)
     cfg["include_cover"] = not args.no_cover
     cfg["include_summary"] = not args.no_summary
     cfg["include_info"] = not args.no_info
@@ -493,41 +715,97 @@ def run_cli(args) -> int:
     if args.seq_start is not None:
         cfg["seq_start"] = args.seq_start
     template = args.template or str(find_template(cfg.get("template", "背景.pptx")))
-    if not Path(template).exists():
-        print("ERROR: template not found: %s" % template)
-        return 2
+    if not template or not Path(template).exists():
+        return _cli_fail(args, "template not found: %s" % template, 2)
     cfg["_template_path"] = str(template)
     out = args.output or str(default_output())
+    if not Path(out).suffix:
+        out += ".pptx"
     photo = args.input or find_photo_dir()
     if not photo or not Path(photo).is_dir():
-        print("ERROR: photo folder not found; pass -i <folder>")
-        return 2
+        return _cli_fail(args, "photo folder not found; pass -i <folder>", 2)
     excel = args.excel if args.excel is not None else find_record_sheet(photo)
 
     def progress(msg, pct=None):
-        print("  %s" % msg)
+        if not args.json:
+            print("  %s" % msg)
 
     try:
-        data = pipeline.load_records(photo, excel, cfg)
-        records = data["records"]
+        issues = []
+        data = pipeline.load_records(photo, excel, cfg, issues=issues)
+        records = data.get("records", [])
+        report = health.assess(
+            issues, records, data.get("book"), data.get("stats") or {},
+            photo_root=photo, excel_path=excel, cfg=cfg,
+            template_path=template, out_path=out)
+        issues = report.get("issues") or []
+        lang = cfg.get("ui_lang", "zh")
+        issue_items = [{"code": i.get("code"), "severity": i.get("severity"),
+                        "message": health.issue_text(lang, i)} for i in issues]
+        issues_path = ""
+        if issues:
+            issues_path = health.write_issue_report(
+                health.issues_filename(out), issues, lang)
+        payload = {
+            "ok": not bool(report.get("fatal")),
+            "dry_run": bool(args.dry_run),
+            "records": len(records),
+            "errors": report.get("errors", 0),
+            "warnings": report.get("warnings", 0),
+            "issues": issue_items,
+            "issues_file": issues_path,
+            "group_by": cfg["group_by"],
+            "output": out,
+        }
+        if report.get("fatal"):
+            locked = any(i.get("code") in ("output_locked", "output_dir")
+                         and i.get("severity") == "error" for i in issues)
+            code = 4 if locked else (3 if not records else 2)
+            if not args.json:
+                print("PREFLIGHT: %d record(s), %d error(s), %d warning(s)"
+                      % (len(records), report.get("errors", 0), report.get("warnings", 0)))
+                for it in issue_items:
+                    print("  [%s] %s" % (it["severity"], it["message"]))
+            payload["exit_code"] = code
+            payload["error"] = "; ".join(it["message"] for it in issue_items
+                                         if it["severity"] == "error") or "preflight failed"
+            return _cli_payload(args, payload)
+        if args.dry_run:
+            if not args.json:
+                print("PREFLIGHT: %d record(s), %d error(s), %d warning(s)"
+                      % (len(records), report.get("errors", 0), report.get("warnings", 0)))
+                for it in issue_items:
+                    print("  [%s] %s" % (it["severity"], it["message"]))
+                print("DRY-RUN: no report generated")
+            payload["exit_code"] = 0
+            return _cli_payload(args, payload)
         if not records:
-            print("ERROR: no usable photos found")
-            return 3
-        results = pipeline.generate(records, cfg, out, progress=progress)
+            return _cli_fail(args, "no usable photos found", 3)
+        results = pipeline.generate(records, cfg, out, progress=progress, issues=issues)
         summary = pipeline.summarize(records, results)
-        print("DONE: %d pages / %d photos / %d SNs"
-              % (summary["pages"], summary["photos"], summary["sns"]))
-        for item in results:
-            print("   📄", item.get("file"))
-        if summary.get("failures"):
-            print("   WARN: %d images skipped" % len(summary["failures"]))
-        return 0
+        payload.update({
+            "ok": True, "exit_code": 0,
+            "pages": summary["pages"], "photos": summary["photos"], "sns": summary["sns"],
+            "files": summary["files"], "failed_photos": summary.get("failures", []),
+        })
+        if not args.json:
+            print("DONE: %d pages / %d photos / %d SNs"
+                  % (summary["pages"], summary["photos"], summary["sns"]))
+            for item in results:
+                print("   File:", item.get("file"))
+            if issues:
+                print("   WARN: %d issue(s); see %s" % (len(issues), issues_path))
+            if summary.get("failures"):
+                print("   WARN: %d images skipped" % len(summary["failures"]))
+        return _cli_payload(args, payload)
+    except pipeline.OutputLockedError as exc:
+        if args.verbose:
+            traceback.print_exc()
+        return _cli_fail(args, str(exc), 4)
     except Exception as exc:
         if args.verbose:
             traceback.print_exc()
-        print("ERROR: %s" % exc)
-        return 1
-
+        return _cli_fail(args, str(exc), 1)
 
 REPORT_LANG_CHOICES = [("en", "English"), ("zh", "中文"), ("vi", "Tiếng Việt")]
 
@@ -584,6 +862,7 @@ class App:
         self._init_style()
         self._set_icon()
         self._build()
+        self._bind_autosave()
         self.root.bind("<Control-Return>", lambda e: self.start())
         self.root.bind("<F5>", lambda e: self._primary())
         self.root.bind("<Escape>", lambda e: self._cancel())
@@ -603,14 +882,23 @@ class App:
 
     def _init_vars(self):
         c = self.cfg
-        self.var_photo = tk.StringVar(value=c.get("_last_photo", "") or "")
-        saved_tpl = c.get("_template_path", "") or ""
+        self.var_photo = tk.StringVar(value=c.get("last_photo") or c.get("_last_photo", "") or "")
+        saved_tpl = c.get("template_path") or c.get("_template_path", "") or ""
         if not saved_tpl or not Path(saved_tpl).exists():
             saved_tpl = str(find_template(c.get("template", "背景.pptx")))
         self.var_template = tk.StringVar(value=saved_tpl)
-        self.var_output = tk.StringVar(value=c.get("_last_output", "") or "")
-        self.var_excel = tk.StringVar(value=c.get("_last_excel", "") or "")
-        self.var_mode = tk.StringVar(value=c.get("mode", "single"))
+        self.var_output = tk.StringVar(value=c.get("last_output") or c.get("_last_output", "") or "")
+        self.var_excel = tk.StringVar(value=c.get("last_excel") or c.get("_last_excel", "") or "")
+        old_group = c.get("group_by") or ("sn" if c.get("mode") == "per_sn" else "single")
+        try:
+            group = pipeline.normalize_group_by(old_group)
+        except Exception:
+            group = "single"
+        if group not in GROUP_ORDER:
+            group = "single"
+        self.var_group = tk.StringVar(value=group)
+        self.var_group_label = tk.StringVar(value="")
+        self.var_mode = tk.StringVar(value="per_sn" if group == "sn" else "single")
         self.var_report_lang = tk.StringVar(value=normalize_lang(c.get("report_lang", "en")))
         self.var_per_page = tk.StringVar(value=str(c.get("photos_per_page", 12)))
         self.var_layout_mode = tk.StringVar(value=str(c.get("layout_mode", "auto")))
@@ -623,6 +911,7 @@ class App:
         self.var_caption = tk.BooleanVar(value=bool(c.get("show_caption", True)))
         self.var_compress = tk.BooleanVar(value=bool(c.get("compress", True)))
         self.var_open = tk.BooleanVar(value=bool(c.get("open_after", False)))
+        self.var_issues = tk.BooleanVar(value=bool(c.get("include_issues", False)))
         self.var_customer = tk.StringVar(value=c.get("customer", "") or "")
         self.var_tester = tk.StringVar(value=c.get("tester", "") or "")
         self.var_rule = tk.StringVar(value=c.get("report_rule", "TR-{yyyymmdd}-{seq:03d}"))
@@ -630,6 +919,12 @@ class App:
         self.var_status = tk.StringVar(value="")
         self.var_scan = tk.StringVar(value="")
         self._lang_index = LANG_INDEX.get(self.lang, 0)
+        self._save_job = None
+        self._traces_bound = False
+        self._last_issues_path = ""
+        self._last_summary = {}
+        self._last_report = {}
+        self._retry_state = None
         self.var_status.set(self.tr("ready"))
 
     def _init_style(self):
@@ -644,6 +939,7 @@ class App:
         style.configure("TCheckbutton", background="white", font=(self.font_family, 10))
         style.configure("TRadiobutton", background="white", font=(self.font_family, 10))
         style.configure("Accent.TButton", font=(self.font_family, 11, "bold"))
+        style.configure("Action.TButton", font=(self.font_family, 9), padding=(4, 2))
         style.configure(
             "Blue.Horizontal.TProgressbar",
             troughcolor="#E6EBF5", background=ACCENT, thickness=8, borderwidth=0,
@@ -781,16 +1077,30 @@ class App:
                                  font=(self.font_family, 9), anchor="w")
         self.lbl_scan.pack(fill="x", pady=(2, 0))
 
+        row = tk.Frame(card, bg="white")
+        row.pack(fill="x", pady=(6, 2))
+        tk.Label(row, text=self.tr("output"), bg="white", fg="#4B5563", width=11,
+                 anchor="w", font=(self.font_family, 10)).pack(side="left")
+        ttk.Entry(row, textvariable=self.var_output).pack(side="left", fill="x", expand=True)
+        ttk.Button(row, text=self.tr("browse"), width=9,
+                   command=self._browse_output).pack(side="left", padx=(8, 0))
+
         # ② 报告设置
-        card = self._card(self.settings, self.tr("grp_report"))
+        card = self._card(self.settings, self.tr("grp_settings"))
         row = tk.Frame(card, bg="white")
         row.pack(fill="x", pady=(0, 6))
-        tk.Label(row, text=self.tr("mode_label"), bg="white", fg="#4B5563", width=11,
+        tk.Label(row, text=self.tr("group_label"), bg="white", fg="#4B5563", width=11,
                  anchor="w", font=(self.font_family, 10)).pack(side="left")
-        ttk.Radiobutton(row, text=self.tr("mode_single"), value="single",
-                        variable=self.var_mode).pack(side="left", padx=(0, 16))
-        ttk.Radiobutton(row, text=self.tr("mode_per_sn"), value="per_sn",
-                        variable=self.var_mode).pack(side="left")
+        self._group_combo = ttk.Combobox(
+            row, state="readonly", width=28,
+            values=[self.tr("group_" + k) for k in GROUP_ORDER], font=(self.font_family, 10))
+        try:
+            self._group_combo.current(GROUP_ORDER.index(self.var_group.get()))
+        except ValueError:
+            self._group_combo.current(0)
+        self._group_combo.pack(side="left")
+        self._group_combo.bind("<<ComboboxSelected>>", self._on_group_change)
+        self.var_group_label.set(self.tr("group_" + self.var_group.get()))
 
         row2 = tk.Frame(card, bg="white")
         row2.pack(fill="x", pady=(0, 6))
@@ -852,6 +1162,7 @@ class App:
             (self.tr("opt_bom"), self.var_bom),
             (self.tr("opt_caption"), self.var_caption),
             (self.tr("opt_compress"), self.var_compress),
+            (self.tr("opt_issues"), self.var_issues),
         ]
         for i, (text, var) in enumerate(pairs):
             self._check(opts, text, var).grid(
@@ -879,22 +1190,48 @@ class App:
         actions = tk.Frame(self.bottom, bg=BG)
         actions.pack(fill="x", pady=(2, 6))
         self.actions = actions
+        action_top = tk.Frame(actions, bg=BG)
+        action_top.pack(fill="x")
+        action_sub = tk.Frame(actions, bg=BG)
+        action_sub.pack(fill="x", pady=(4, 0))
         self.btn_start = tk.Button(
-            actions, text=self.tr("start"), command=self._primary,
+            action_top, text=self.tr("start"), command=self._primary,
             bg=ACCENT, fg="white", activebackground=ACCENT_DARK, activeforeground="white",
             relief="flat", bd=0, cursor="hand2", padx=26, pady=9,
             font=(self.font_family, 11, "bold"),
         )
         self.btn_start.pack(side="left")
-        ttk.Button(actions, text=self.tr("open_out"), command=self.open_output).pack(side="left", padx=(10, 0))
-        ttk.Button(actions, text=self.tr("help"), command=self.show_help).pack(side="left", padx=(6, 0))
-        ttk.Button(actions, text=self.tr("reset"), command=self.reset_defaults).pack(side="left", padx=(6, 0))
+        self.btn_open_report = ttk.Button(action_top, text=self.tr("open_report"),
+                                          command=self._open_last, state="disabled",
+                                          style="Action.TButton")
+        self.btn_open_report.pack(side="left", padx=(10, 0))
+        self.btn_open_out = ttk.Button(action_top, text=self.tr("open_out"), command=self.open_output,
+                                       style="Action.TButton")
+        self.btn_open_out.pack(side="left", padx=(6, 0))
+        self.btn_preflight = ttk.Button(action_top, text=self.tr("preflight"), command=self.preflight,
+                                        style="Action.TButton")
+        self.btn_preflight.pack(side="left", padx=(6, 0))
+        self.btn_issues = ttk.Button(action_top, text=self.tr("view_issues"),
+                                     command=self._open_issues, state="disabled",
+                                     style="Action.TButton")
+        self.btn_issues.pack(side="left", padx=(6, 0))
+        self.btn_help = ttk.Button(action_sub, text=self.tr("help"), command=self.show_help,
+                                   style="Action.TButton")
+        self.btn_help.pack(side="left", padx=(0, 0))
+        self.btn_reset = ttk.Button(action_sub, text=self.tr("reset"), command=self.reset_defaults,
+                                    style="Action.TButton")
+        self.btn_reset.pack(side="left", padx=(6, 0))
 
         self.progress = ttk.Progressbar(self.bottom, mode="determinate", maximum=100,
                                         style="Blue.Horizontal.TProgressbar")
         self.progress.pack(fill="x", pady=(2, 4))
-        tk.Label(self.bottom, textvariable=self.var_status, bg=BG, fg="#374151",
-                 font=(self.font_family, 9), anchor="w").pack(fill="x", pady=(0, 8))
+        status_row = tk.Frame(self.bottom, bg=BG)
+        status_row.pack(fill="x", pady=(0, 8))
+        tk.Label(status_row, textvariable=self.var_status, bg=BG, fg="#374151",
+                 font=(self.font_family, 9), anchor="w").pack(side="left", fill="x", expand=True)
+        self.btn_retry = ttk.Button(status_row, text=self.tr("retry"),
+                                    command=self.retry_failed, state="disabled")
+        self.btn_retry.pack(side="right")
 
         log_card = self._card(self.log_holder, self.tr("log_title"), pad=10)
         log_card.master.pack_configure(fill="both", expand=True, pady=(6, 0))
@@ -1010,7 +1347,6 @@ class App:
         for label_key, var, is_dir in (
             ("excel", self.var_excel, False),
             ("template", self.var_template, False),
-            ("output", self.var_output, False),
         ):
             row = tk.Frame(card, bg="white")
             row.pack(fill="x", pady=3)
@@ -1025,6 +1361,8 @@ class App:
             elif label_key == "template":
                 ttk.Button(row, text=self.tr("browse"), width=8,
                            command=self._browse_template).pack(side="left", padx=(8, 0))
+                ttk.Button(row, text=self.tr("template_cfg"),
+                           command=self.open_template_dialog).pack(side="left", padx=(6, 0))
             else:
                 ttk.Button(row, text=self.tr("browse"), width=8,
                            command=self._browse_output).pack(side="left", padx=(8, 0))
@@ -1174,7 +1512,14 @@ class App:
         cfg = dict(self.cfg)
         cfg["ui_lang"] = self.lang
         cfg["report_lang"] = normalize_lang(self.var_report_lang.get())
-        cfg["mode"] = "per_sn" if self.var_mode.get() == "per_sn" else "single"
+        try:
+            group = pipeline.normalize_group_by(self.var_group.get())
+        except Exception:
+            group = "single"
+        if group not in GROUP_ORDER:
+            group = "single"
+        cfg["group_by"] = group
+        cfg["mode"] = "per_sn" if group == "sn" else "single"
         if self.var_layout_mode.get() == "fixed":
             try:
                 cols = max(1, min(10, int(self.var_cols.get() or 4)))
@@ -1200,6 +1545,7 @@ class App:
         cfg["include_summary"] = bool(self.var_summary.get())
         cfg["include_info"] = bool(self.var_info.get())
         cfg["include_bom"] = bool(self.var_bom.get())
+        cfg["include_issues"] = bool(self.var_issues.get())
         cfg["show_caption"] = bool(self.var_caption.get())
         cfg["compress"] = bool(self.var_compress.get())
         cfg["open_after"] = bool(self.var_open.get())
@@ -1212,10 +1558,12 @@ class App:
             cfg["seq_start"] = int(self.var_seq.get() or 1)
         except ValueError:
             cfg["seq_start"] = 1
-        cfg["_last_photo"] = self.var_photo.get().strip()
-        cfg["_last_output"] = self.var_output.get().strip()
-        cfg["_last_excel"] = self.var_excel.get().strip()
-        cfg["_template_path"] = self.var_template.get().strip()
+        cfg["last_photo"] = self.var_photo.get().strip()
+        cfg["last_output"] = self.var_output.get().strip()
+        cfg["last_excel"] = self.var_excel.get().strip()
+        cfg["template_path"] = self.var_template.get().strip()
+        for key in ("_last_photo", "_last_output", "_last_excel", "_template_path"):
+            cfg.pop(key, None)
         return cfg
 
     def start(self):
@@ -1230,13 +1578,13 @@ class App:
             messagebox.showerror(APP_TITLE, self.tr("missing_photo", path=photo))
             return
         cfg = self._collect()
-        out = cfg.get("_last_output") or str(default_output())
+        out = cfg.get("last_output") or ""
         if not out:
             out = str(default_output())
         if not Path(out).suffix:
             out += ".pptx"
             self.var_output.set(out)
-        template = cfg.get("_template_path") or ""
+        template = cfg.get("template_path") or ""
         if not template or not Path(template).exists():
             template = str(find_template(cfg.get("template", "背景.pptx")))
         if not Path(template).exists():
@@ -1245,31 +1593,21 @@ class App:
         tpl = Path(template)
         self.var_template.set(str(tpl))
         cfg["template"] = tpl.name if tpl.parent in (app_dir(), bundled_dir()) else str(tpl)
+        cfg["template_path"] = str(tpl)
+        cfg["_template_path"] = str(tpl)
+        cfg["last_output"] = out
         try:
             Path(out).parent.mkdir(parents=True, exist_ok=True)
         except Exception:
             pass
         self.cfg = cfg
-        try:
-            save_user_config(cfg, self.config_file)
-        except Exception:
-            pass
-
-        self.running = True
-        self.cancel_evt.clear()
-        self._done_state = False
-        self._last_file = ""
-        self.results = []
-        self._status_pct = 0
-        self.progress.configure(mode="determinate", value=0)
-        self.var_status.set(self.tr("running"))
-        self.btn_start.configure(text=self.tr("cancel"), state="normal", bg="#B45309")
-        self._log_clear()
+        self._save_settings()
+        self._begin_running()
         self._append_log("▶ %s" % photo)
-        if cfg.get("_last_excel"):
-            self._append_log("  %s: %s" % (self.tr("log_excel_label"), cfg.get("_last_excel")))
+        if cfg.get("last_excel"):
+            self._append_log("  %s: %s" % (self.tr("log_excel_label"), cfg.get("last_excel")))
         self._append_log("  %s: %s" % (self.tr("log_output_label"), out))
-        threading.Thread(target=self._work, args=(photo, cfg.get("_last_excel") or "", out, cfg), daemon=True).start()
+        threading.Thread(target=self._work, args=(photo, cfg.get("last_excel") or "", out, cfg), daemon=True).start()
 
     def _work(self, photo, excel, out, cfg):
         def progress(msg, pct=None):
@@ -1278,30 +1616,53 @@ class App:
             self.queue.put(("progress", (str(msg), pct)))
 
         try:
-            data = pipeline.load_records(photo, excel, cfg)
-            records = data.get("records", []) if isinstance(data, dict) else list(data)
-            if not records:
-                raise RuntimeError(self.tr("scan_none"))
-            if isinstance(data, dict):
-                book = data.get("book")
-                for w in getattr(book, "warnings", []) or []:
-                    self.queue.put(("log", "⚠ " + str(w)))
+            data, report = pipeline.prepare(photo, excel, cfg, out, cfg.get("_template_path"), progress=progress)
+            records = data.get("records", [])
+            book = data.get("book")
+            for w in getattr(book, "warnings", []) or []:
+                self.queue.put(("log", "⚠ " + str(w)))
+            if excel:
                 stats = data.get("stats") or {}
-                if excel and stats.get("matched") is not None:
+                if stats.get("matched") is not None:
                     self.queue.put(("log", self.tr(
                         "match_stats", matched=stats.get("matched", 0),
                         missed=stats.get("missed", 0))))
+            issues = report.get("issues") or []
+            issue_path = ""
+            if issues:
+                issue_path = str(health.write_issue_report(
+                    health.issues_filename(out), issues, self.lang))
+            for it in issues[:8]:
+                mark = "✖" if it.get("severity") == "error" else "⚠"
+                self.queue.put(("log", "  %s %s" % (mark, health.issue_text(self.lang, it))))
+            if len(issues) > 8:
+                self.queue.put(("log", "  ... +%d" % (len(issues) - 8)))
+            if report.get("fatal"):
+                errs = [health.issue_text(self.lang, i) for i in issues
+                        if i.get("severity") == "error"]
+                msg = "\n".join(errs[:5]) or self.tr("scan_none")
+                if issue_path:
+                    msg += "\n" + self.tr("issues_file", path=issue_path)
+                locked = any(i.get("severity") == "error"
+                             and i.get("code") == "output_locked" for i in issues)
+                self.queue.put(("error_locked" if locked else "error", msg))
+                return
             self.queue.put(("progress", (self.tr("loaded", n=len(records)), 15)))
-            results = pipeline.generate(records, cfg, out, progress=progress)
+            results = pipeline.generate(records, cfg, out, progress=progress, issues=issues)
             summary = pipeline.summarize(records, results)
-            self.queue.put(("done", (results, summary)))
+            issue_path, report = self._finalize_issues(out, issues, report, summary, issue_path)
+            self._retry_state = (list(records), dict(cfg), out, list(issues))
+            self.queue.put(("done", (results, summary, issue_path, len(issues), report)))
         except Exception as exc:
             if self.cancel_evt.is_set():
                 self.queue.put(("cancelled", None))
                 return
             if cfg.get("verbose"):
                 traceback.print_exc()
-            self.queue.put(("error", str(exc)))
+            if isinstance(exc, pipeline.OutputLockedError):
+                self.queue.put(("error_locked", str(exc)))
+            else:
+                self.queue.put(("error", str(exc)))
 
     def _poll(self):
         try:
@@ -1320,15 +1681,47 @@ class App:
                             pass
                 elif kind == "scan":
                     self._apply_scan(payload)
+                elif kind == "preflight":
+                    self._on_preflight_result(payload)
                 elif kind == "done":
-                    self._on_done(payload[0], payload[1])
+                    self._on_done(*payload)
                 elif kind == "cancelled":
                     self._on_cancelled()
+                elif kind == "error_locked":
+                    self._on_error(str(payload), locked=True)
                 elif kind == "error":
                     self._on_error(str(payload))
         except queue.Empty:
             pass
         self.root.after(120, self._poll)
+
+    def _finalize_issues(self, out, issues, report, summary, issue_path=""):
+        failed = []
+        seen = set()
+        for f in list((summary or {}).get("failures") or []):
+            if not isinstance(f, dict):
+                continue
+            key = (str(f.get("path") or ""), str(f.get("error") or ""))
+            if key in seen:
+                continue
+            seen.add(key)
+            failed.append(f)
+        rep = dict(report or {})
+        rep["failed_photos"] = failed
+        if failed or issues:
+            try:
+                issue_path = str(health.write_issue_report(
+                    health.issues_filename(out), issues, self.lang,
+                    failures=failed, summary=summary))
+            except Exception:
+                pass
+            return issue_path, rep
+        if issue_path:
+            try:
+                Path(issue_path).unlink(missing_ok=True)
+            except OSError:
+                pass
+        return "", rep
 
     def _rows_text(self, results):
         names = []
@@ -1337,47 +1730,72 @@ class App:
             names.append(Path(f).name if f else "")
         return ", ".join(n for n in names if n)
 
-    def _on_done(self, results, summary):
+    def _on_done(self, results, summary, issue_path="", issue_count=0, report=None):
         self.running = False
+        self.cancel_evt.clear()
         self.results = results
         self._done_state = True
+        self._last_summary = summary or {}
+        self._last_report = report or {}
+        self._last_issues_path = issue_path or ""
         for item in results:
             if item.get("file"):
                 self._last_file = str(item["file"])
                 break
-        self.btn_start.configure(state="normal", bg=ACCENT, text=self.tr("open_report"))
+        self.btn_start.configure(state="normal", bg=ACCENT, text=self.tr("start"))
+        self.btn_open_report.configure(state="normal" if self._last_file else "disabled")
+        self.btn_preflight.configure(state="normal")
+        self.btn_issues.configure(
+            state="normal" if (issue_path and Path(issue_path).exists()) else "disabled")
         try:
             self.progress.configure(value=100)
         except Exception:
             pass
-        text = self.tr("done", pages=summary.get("pages", 0), photos=summary.get("photos", 0), sns=summary.get("sns", 0))
+        text = self.tr("done", pages=summary.get("pages", 0),
+                       photos=summary.get("photos", 0), sns=summary.get("sns", 0))
         self.var_status.set(text)
         self._append_log("✅ " + text)
         self._append_log("   %s" % self._rows_text(results))
-        if summary.get("failures"):
-            self._append_log("   ⚠ " + self.tr("partial", n=len(summary["failures"])))
-        if self.var_open.get():
-            self._open_last()
-        requested = self.var_output.get().strip()
-        if requested:
-            self.cfg["_last_output"] = requested
-        else:
+        failures = list(summary.get("failures") or [])
+        if failures:
+            self._append_log("   ⚠ " + self.tr("partial", n=len(failures)))
+        if issue_count:
+            self._append_log("   " + self.tr(
+                "issues_found", e=(report or {}).get("errors", 0),
+                w=(report or {}).get("warnings", 0)))
+        if issue_path:
+            self._append_log("   " + self.tr("issues_file", path=issue_path))
+        failed_photos = list((report or {}).get("failed_photos") or [])
+        self.btn_retry.configure(
+            state="normal" if (failures or failed_photos) else "disabled")
+        if not self.var_output.get().strip():
             for item in results:
                 if item.get("file"):
-                    self.cfg["_last_output"] = item["file"]
+                    self.var_output.set(str(item["file"]))
                     break
-        try:
-            save_user_config(self.cfg, self.config_file)
-        except Exception:
-            pass
+        self._save_settings()
+        if self.var_open.get() and results:
+            self._open_last()
 
-    def _on_error(self, msg):
+    def _on_error(self, msg, locked=False):
         self.running = False
         self.cancel_evt.clear()
         self.btn_start.configure(state="normal", bg=ACCENT, text=self.tr("start"))
+        try:
+            self.btn_preflight.configure(state="normal")
+            self.btn_open_report.configure(
+                state="normal" if (self._last_file and Path(self._last_file).exists()) else "disabled")
+        except Exception:
+            pass
         self.var_status.set(self.tr("failed", msg=msg))
         self._append_log("❌ " + msg)
         messagebox.showerror(APP_TITLE, msg)
+        if locked:
+            try:
+                if messagebox.askyesno(APP_TITLE, self.tr("relocate_output")):
+                    self._browse_output()
+            except Exception:
+                pass
 
     def _cancel(self):
         if not self.running:
@@ -1390,15 +1808,19 @@ class App:
         if self.running:
             self._cancel()
             return
-        if self._done_state and self._last_file and Path(self._last_file).exists():
-            self._open_last()
-            return
         self.start()
 
     def _on_cancelled(self):
         self.running = False
         self.cancel_evt.clear()
         self.btn_start.configure(state="normal", bg=ACCENT, text=self.tr("start"))
+        try:
+            self.btn_preflight.configure(state="normal")
+            self.btn_open_report.configure(
+                state="normal" if (self._last_file and Path(self._last_file).exists()) else "disabled")
+            self.btn_retry.configure(state="disabled")
+        except Exception:
+            pass
         self.var_status.set(self.tr("cancelled"))
         self._append_log("⏹ " + self.tr("cancelled"))
 
@@ -1473,21 +1895,29 @@ class App:
         self.var_summary.set(True)
         self.var_info.set(True)
         self.var_bom.set(True)
+        self.var_issues.set(False)
         self.var_caption.set(True)
         self.var_compress.set(True)
         self.var_mode.set("single")
+        self.var_group.set("single")
+        self.var_group_label.set(self.tr("group_single"))
         self.var_report_lang.set("en")
         self.var_excel.set("")
         self.var_output.set(str(default_output()))
         self.var_template.set(str(find_template(self.cfg.get("template", "背景.pptx"))))
+        self._retry_state = None
+        self._last_report = {}
         try:
             self._pp_combo.current(2)
             self._report_combo.current(0)
+            if hasattr(self, "_group_combo"):
+                self._group_combo.current(0)
+            self.btn_retry.configure(state="disabled")
         except Exception:
             pass
         self.var_status.set(self.tr("ready"))
+        self._save_settings()
 
-    # ---------------- 日志 ----------------
     def _log_clear(self):
         self._log_lines = []
         if hasattr(self, "log"):
@@ -1509,17 +1939,410 @@ class App:
 
     def _on_close(self):
         try:
-            cfg = self._collect()
-            cfg["win_geometry"] = self.root.geometry()
-            save_user_config(cfg, self.config_file)
+            self._save_settings()
         except Exception:
             pass
         self.root.destroy()
+    # ---------------- V1.4 自动保存 / 分组 / 预检 / 重试 / 模板配置 ----------------
+    def _bind_autosave(self):
+        if getattr(self, "_traces_bound", False):
+            return
+        self._traces_bound = True
+        for var in (
+            self.var_photo, self.var_output, self.var_excel, self.var_template,
+            self.var_group, self.var_report_lang, self.var_per_page,
+            self.var_layout_mode, self.var_cols, self.var_rows, self.var_cover,
+            self.var_summary, self.var_info, self.var_bom, self.var_issues,
+            self.var_caption, self.var_compress, self.var_open, self.var_customer,
+            self.var_tester, self.var_rule, self.var_seq,
+        ):
+            try:
+                var.trace_add("write", lambda *a: self._schedule_save())
+            except Exception:
+                pass
+
+    def _schedule_save(self):
+        if getattr(self, "_save_job", None):
+            try:
+                self.root.after_cancel(self._save_job)
+            except Exception:
+                pass
+        self._save_job = self.root.after(400, self._save_settings)
+
+    def _save_settings(self):
+        self._save_job = None
+        try:
+            cfg = self._collect()
+            try:
+                cfg["win_geometry"] = self.root.geometry()
+            except Exception:
+                pass
+            save_user_config(cfg, self.config_file)
+            self.cfg = cfg
+            return True
+        except Exception:
+            return False
+
+    def _on_group_change(self, event=None):
+        try:
+            idx = int(self._group_combo.current())
+        except Exception:
+            idx = -1
+        if 0 <= idx < len(GROUP_ORDER):
+            key = GROUP_ORDER[idx]
+            self.var_group.set(key)
+            self.var_group_label.set(self.tr("group_" + key))
+            self.var_mode.set("per_sn" if key == "sn" else "single")
+            self._schedule_save()
+
+    def _begin_running(self):
+        self.running = True
+        self.cancel_evt.clear()
+        self._done_state = False
+        self._last_file = ""
+        self._last_issues_path = ""
+        self.results = []
+        self._status_pct = 0
+        self._last_summary = {}
+        self._last_report = {}
+        self._retry_state = None
+        try:
+            self.progress.configure(mode="determinate", value=0)
+        except Exception:
+            pass
+        self.var_status.set(self.tr("running"))
+        self.btn_start.configure(text=self.tr("cancel"), state="normal", bg="#B45309")
+        for name in ("btn_open_report", "btn_preflight", "btn_issues", "btn_retry"):
+            try:
+                getattr(self, name).configure(state="disabled")
+            except Exception:
+                pass
+        self._log_clear()
+
+    def preflight(self):
+        if self.running:
+            return
+        photo = self.var_photo.get().strip()
+        if not photo:
+            messagebox.showwarning(APP_TITLE, self.tr("need_photo"))
+            return
+        if not Path(photo).is_dir():
+            messagebox.showerror(APP_TITLE, self.tr("missing_photo", path=photo))
+            return
+        cfg = self._collect()
+        out = cfg.get("last_output") or ""
+        if not out:
+            out = str(default_output())
+        if not Path(out).suffix:
+            out += ".pptx"
+            self.var_output.set(out)
+        template = cfg.get("template_path") or ""
+        if not template:
+            template = str(find_template(cfg.get("template", "背景.pptx")))
+        cfg["template_path"] = template
+        cfg["_template_path"] = template
+        cfg["last_output"] = out
+        self.cfg = cfg
+        self.btn_preflight.configure(state="disabled")
+        self.var_status.set(self.tr("preflight_running"))
+        self._append_log("🔎 " + self.tr("preflight_running"))
+        threading.Thread(
+            target=self._preflight_work,
+            args=(photo, cfg.get("last_excel") or "", out, template, cfg),
+            daemon=True,
+        ).start()
+
+    def _preflight_work(self, photo, excel, out, template, cfg):
+        def progress(msg, pct=None):
+            self.queue.put(("progress", (str(msg), pct)))
+        try:
+            data, report = pipeline.prepare(photo, excel, cfg, out, template, progress=progress)
+            issues = report.get("issues") or []
+            issue_path = ""
+            if issues:
+                issue_path = str(health.write_issue_report(
+                    health.issues_filename(out), issues, self.lang))
+            self.queue.put(("preflight", {
+                "data": data, "report": report, "cfg": cfg,
+                "out": out, "issue_path": issue_path,
+            }))
+        except Exception as exc:
+            self.queue.put(("preflight", {"error": str(exc)}))
+
+    def _on_preflight_result(self, payload):
+        try:
+            self.btn_preflight.configure(state="normal")
+        except Exception:
+            pass
+        if payload.get("error"):
+            msg = str(payload.get("error"))
+            self.var_status.set(self.tr("failed", msg=msg))
+            self._append_log("❌ " + msg)
+            messagebox.showerror(APP_TITLE, msg)
+            return
+        rep = payload.get("report") or {}
+        cfg = payload.get("cfg") or {}
+        ip = payload.get("issue_path") or ""
+        e = int(rep.get("errors", 0) or 0)
+        w = int(rep.get("warnings", 0) or 0)
+        text = self.tr("preflight_done", e=e, w=w)
+        self.var_status.set(text)
+        self._append_log("🔎 " + text)
+        self._last_issues_path = ip
+        try:
+            self.btn_issues.configure(
+                state="normal" if (ip and Path(ip).exists()) else "disabled")
+        except Exception:
+            pass
+        self._show_preflight_window(rep, cfg, ip)
+        if any(i.get("severity") == "error" and i.get("code") == "output_locked"
+               for i in (rep.get("issues") or [])):
+            try:
+                if messagebox.askyesno(APP_TITLE, self.tr("relocate_output")):
+                    self._browse_output()
+            except Exception:
+                pass
+
+    def _format_issues(self, report, cfg=None):
+        issues = (report or {}).get("issues") or []
+        if not issues:
+            return self.tr("issues_none")
+        lines = []
+        for i, it in enumerate(issues, 1):
+            sev = self.tr("issue_error") if it.get("severity") == "error" else self.tr("issue_warn")
+            lines.append("%d. [%s] %s" % (i, sev, health.issue_text(self.lang, it)))
+        return "\n".join(lines)
+
+    def _show_preflight_window(self, report, cfg=None, issue_path=""):
+        win = tk.Toplevel(self.root)
+        win.title(self.tr("issues_title"))
+        win.geometry("920x620")
+        win.configure(bg="white")
+        self._preflight_win = win
+        e = int((report or {}).get("errors", 0) or 0)
+        w = int((report or {}).get("warnings", 0) or 0)
+        tk.Label(win, text=self.tr("issues_found", e=e, w=w), bg="white",
+                 fg="#111827", font=(self.font_family, 11, "bold"),
+                 anchor="w").pack(fill="x", padx=14, pady=(12, 4))
+        if issue_path:
+            tk.Label(win, text=self.tr("issues_file", path=issue_path), bg="white",
+                     fg="#6B7280", font=(self.font_family, 9),
+                     anchor="w").pack(fill="x", padx=14, pady=(0, 4))
+        box = ScrolledText(win, wrap="word", font=(self.font_family, 9),
+                           relief="flat", bd=0, bg="#F9FAFB")
+        box.pack(fill="both", expand=True, padx=14, pady=4)
+        box.insert("1.0", self._format_issues(report, cfg))
+        box.configure(state="disabled")
+        ttk.Button(win, text=self.tr("tpl_close"),
+                   command=win.destroy).pack(pady=8)
+
+    def _open_path(self, target):
+        try:
+            if sys.platform.startswith("win"):
+                os.startfile(str(target))  # noqa: S606
+            elif sys.platform == "darwin":
+                subprocess.Popen(["open", str(target)])
+            else:
+                subprocess.Popen(["xdg-open", str(target)])
+        except Exception as exc:
+            messagebox.showerror(APP_TITLE, str(exc))
+
+    def _open_issues(self):
+        path = self._last_issues_path
+        if not path or not Path(path).exists():
+            return
+        self._open_path(path)
+
+    def retry_failed(self):
+        if self.running:
+            return
+        if not self._retry_state:
+            self.var_status.set(self.tr("retry_none"))
+            return
+        records, cfg, out, issues = self._retry_state
+        records = list(records)
+        cfg = dict(cfg)
+        issues = list(issues)
+        old_ip = self._last_issues_path
+        old_rep = self._last_report
+        self._begin_running()
+        self._last_issues_path = old_ip
+        self._last_report = old_rep
+        if old_ip and Path(old_ip).exists():
+            try:
+                self.btn_issues.configure(state="normal")
+            except Exception:
+                pass
+        self._append_log("↻ " + self.tr("retry_log"))
+        threading.Thread(
+            target=self._retry_work,
+            args=(records, cfg, out, issues, old_ip, old_rep),
+            daemon=True,
+        ).start()
+
+    def _retry_work(self, records, cfg, out, issues, old_ip, old_rep):
+        def progress(msg, pct=None):
+            if self.cancel_evt.is_set():
+                raise RuntimeError(self.tr("cancelled"))
+            self.queue.put(("progress", (str(msg), pct)))
+        try:
+            self.queue.put(("progress", (self.tr("loaded", n=len(records)), 15)))
+            results = pipeline.generate(records, cfg, out, progress=progress, issues=issues)
+            summary = pipeline.summarize(records, results)
+            ip, rep = self._finalize_issues(out, issues, old_rep or {}, summary, old_ip or "")
+            self._retry_state = (list(records), dict(cfg), out, list(issues))
+            self.queue.put(("done", (results, summary, ip, len(issues), rep)))
+        except Exception as exc:
+            if self.cancel_evt.is_set():
+                self.queue.put(("cancelled", None))
+                return
+            if cfg.get("verbose"):
+                traceback.print_exc()
+            if isinstance(exc, pipeline.OutputLockedError):
+                self.queue.put(("error_locked", str(exc)))
+            else:
+                self.queue.put(("error", str(exc)))
+
+    def _pick_logo(self, var):
+        path = filedialog.askopenfilename(
+            title=self.tr("tpl_browse"),
+            filetypes=[("Image", "*.png *.jpg *.jpeg *.bmp *.gif *.webp"), ("All files", "*.*")],
+        )
+        if path:
+            var.set(path)
+
+    def open_template_dialog(self):
+        win = tk.Toplevel(self.root)
+        win.title(self.tr("tpl_title"))
+        win.geometry("840x800")
+        win.configure(bg="white")
+        self._tpl_win = win
+        tpl_var = tk.StringVar(value=self.tr(
+            "tpl_current", path=self.var_template.get() or "-"))
+        tk.Label(win, textvariable=tpl_var, bg="white", fg="#374151",
+                 font=(self.font_family, 10), anchor="w").pack(
+            fill="x", padx=14, pady=(12, 4))
+        btnbar = tk.Frame(win, bg="white")
+        btnbar.pack(side="bottom", fill="x", padx=14, pady=(4, 12))
+        status = ScrolledText(win, height=4, wrap="word",
+                              font=(self.font_family, 9), relief="flat", bd=0,
+                              bg="#F9FAFB")
+        status.pack(side="bottom", fill="x", padx=14, pady=(4, 4))
+        status.configure(state="disabled")
+        body = tk.Frame(win, bg="white")
+        body.pack(fill="both", expand=True, padx=14, pady=4)
+        body.grid_columnconfigure(1, weight=1)
+        base = self._collect()
+        dlg_vars = {}
+        labels = TPL_LABELS.get(self.lang, TPL_LABELS["zh"])
+        for r, (key, label) in enumerate(tplmod.STYLE_FIELDS):
+            tk.Label(body, text=labels.get(key, label), bg="white", fg="#4B5563",
+                     font=(self.font_family, 10), anchor="w", width=20).grid(
+                row=r, column=0, sticky="w", pady=1)
+            val = base.get(key, "")
+            sv = tk.StringVar(value="" if val is None else str(val))
+            dlg_vars[key] = sv
+            ttk.Entry(body, textvariable=sv).grid(
+                row=r, column=1, sticky="we", padx=(8, 6), pady=1)
+            if key == "logo_path":
+                ttk.Button(body, text=self.tr("tpl_browse"),
+                           command=lambda s=sv: self._pick_logo(s)).grid(
+                    row=r, column=2, sticky="w")
+
+        def set_status(text):
+            status.configure(state="normal")
+            status.delete("1.0", "end")
+            status.insert("1.0", text)
+            status.configure(state="disabled")
+
+        def build_cfg():
+            cfg = self._collect()
+            for key, sv in dlg_vars.items():
+                val = sv.get().strip()
+                if key in ("title_font", "caption_font", "photos_per_page"):
+                    try:
+                        cfg[key] = int(val)
+                    except ValueError:
+                        cfg[key] = val
+                else:
+                    cfg[key] = val
+            return cfg
+
+        def run_check():
+            cfg = build_cfg()
+            res = tplmod.validate_all(cfg, self.var_template.get())
+            out = []
+            n_err = len(res.get("errors") or []) + len(res.get("style_errors") or [])
+            out.append(self.tr("tpl_errors", n=n_err) if n_err else self.tr("tpl_ok"))
+            for e in res.get("errors") or []:
+                out.append("✖ " + str(e))
+            for w in res.get("warnings") or []:
+                out.append("⚠ " + str(w))
+            for chk in res.get("style_checks") or []:
+                st = chk.get("status")
+                mark = "✔" if st == "ok" else ("ℹ" if st == "info" else "✖")
+                out.append("%s %s: %s" % (mark, chk.get("label"), chk.get("detail")))
+            return cfg, res, out, n_err
+
+        def do_check():
+            cfg, res, out, n_err = run_check()
+            set_status("\n".join(out))
+
+        def do_save():
+            cfg, res, out, n_err = run_check()
+            if n_err:
+                set_status("\n".join(out))
+                return
+            for key in dlg_vars:
+                self.cfg[key] = cfg[key]
+            self.cfg["template"] = self.var_template.get()
+            self.cfg["template_path"] = self.var_template.get()
+            try:
+                pp = str(cfg.get("photos_per_page", 12))
+                self.var_per_page.set(pp)
+                vals = [str(v) for v in (self._pp_combo.cget("values") or [])]
+                if pp not in vals:
+                    vals.append(pp)
+                    vals.sort(key=lambda x: int(x) if x.isdigit() else 9999)
+                    self._pp_combo.configure(values=vals)
+                if pp in vals:
+                    self._pp_combo.current(vals.index(pp))
+            except Exception:
+                pass
+            self.var_layout_mode.set("auto")
+            try:
+                self._on_layout_mode()
+            except Exception:
+                pass
+            self._save_settings()
+            set_status(self.tr("tpl_saved") + "\n" + out[0])
+
+        def do_import():
+            path = filedialog.askopenfilename(
+                title=self.tr("tpl_import"),
+                filetypes=[("PowerPoint", "*.pptx"), ("All files", "*.*")],
+            )
+            if not path:
+                return
+            self.var_template.set(path)
+            self.cfg["template"] = path
+            self.cfg["template_path"] = path
+            tpl_var.set(self.tr("tpl_current", path=path))
+            self._schedule_save()
+            set_status(self.tr("tpl_imported", name=Path(path).name))
+
+        ttk.Button(btnbar, text=self.tr("tpl_import"), command=do_import).pack(side="left")
+        ttk.Button(btnbar, text=self.tr("tpl_check"), command=do_check).pack(side="left", padx=(8, 0))
+        ttk.Button(btnbar, text=self.tr("tpl_save"), command=do_save).pack(side="left", padx=(8, 0))
+        ttk.Button(btnbar, text=self.tr("tpl_close"), command=win.destroy).pack(side="right")
+        set_status(self.tr("tpl_current", path=self.var_template.get() or "-"))
 
 
 def main(argv=None) -> int:
     args = build_parser().parse_args(argv)
-    if args.cli:
+    cli_only = {k for k, v in vars(args).items()
+                if k not in ("cli", "config") and v not in (None, False, "")}
+    if args.cli or cli_only:
         return run_cli(args)
     if sys.platform.startswith("win"):
         try:

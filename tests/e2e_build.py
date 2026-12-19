@@ -1,16 +1,15 @@
 # -*- coding: utf-8 -*-
 import sys, time
-from pathlib import Path
-ROOT = str(Path(__file__).resolve().parent.parent)
-sys.path.insert(0, ROOT)
+sys.path.insert(0, r"E:/Python/拆机报告自动生成软件/V1.4")
 from core import config, pipeline, i18n
 from core.render import ReportBuilder
 
-PHOTO = str(Path(ROOT) / "examples" / "demo-photos")
-EXCEL = ROOT + "/tests/record_sample.xlsx"
+ROOT = r"E:/Python/拆机报告自动生成软件/V1.4"
+PHOTO = r"E:/Python/拆机报告自动生成软件/软件/photo"
+EXCEL = ROOT + r"/tests/record_sample.xlsx"
 
 def make_cfg(lang, mode="single"):
-    cfg = config.load_config(ROOT + "/tests/none_cfg.json")
+    cfg = config.load_config(ROOT + "/none.json")
     cfg["_template_path"] = ROOT + "/背景.pptx"
     cfg["report_lang"] = lang
     cfg["mode"] = mode
@@ -27,7 +26,7 @@ for lang in ("en", "zh", "vi"):
     res = pipeline.generate(recs, cfg, out, progress=None)
     s = pipeline.summarize(recs, res)
     print(lang, "pages", s["pages"], "photos", s["photos"], "sns", s["sns"],
-          "bytes", s["bytes"], "fail", len(s["failures"]), "%.1fs" % (time.time()-t0))
+          "fail", len(s["failures"]), "%.1fs" % (time.time()-t0))
     print("   meta", [(r.sn[-6:], r.get("report_no"), r.get("result"), len(r.bom), len(r.notes)) for r in recs])
 
 cfg = make_cfg("en", "per_sn")

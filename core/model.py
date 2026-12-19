@@ -65,6 +65,7 @@ class Record:
     meta: Dict[str, str] = field(default_factory=dict)
     bom: List[BomRow] = field(default_factory=list)
     notes: List[Dict[str, str]] = field(default_factory=list)
+    sources: List[str] = field(default_factory=list)
 
     def get(self, key: str, default: str = "") -> str:
         value = (self.meta or {}).get(key, "")

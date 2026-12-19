@@ -53,7 +53,7 @@ print("log closed/open", h_closed_log, h_open_log)
 print("scrollbar visible closed/open", app.vbar.winfo_ismapped())
 
 # 3) 手动 3x3 生成
-app.var_photo.set(os.path.join(ROOT, "examples", "demo-photos"))
+app.var_photo.set(r"E:\Python\拆机报告自动生成软件\软件\photo")
 app.var_excel.set("")
 app.var_output.set(os.path.join(ROOT, "tests", "ui2_manual.pptx"))
 app.var_layout_mode.set("fixed")

@@ -159,6 +159,9 @@ class MetaBook:
         self.raw_count = 0
         self.sheets: List[str] = []
         self.warnings: List[str] = []
+        self.duplicate_sns: List[tuple] = []
+        self.empty_sn_rows: List[int] = []
+        self.header_issues: List[tuple] = []
 
     def is_empty(self) -> bool:
         return not self.sn_rows and not self.bom and not self.notes
@@ -168,7 +171,8 @@ class MetaBook:
 # 各 sheet 解析
 # --------------------------------------------------------------------------
 def _parse_sn_sheet(book: MetaBook, rows: List[list], hi: int, hmap: Dict[int, str]):
-    for row in rows[hi + 1:]:
+    for off, row in enumerate(rows[hi + 1:]):
+        row_no = hi + 2 + off
         data = {k: _cell(row, i) for i, k in hmap.items()}
         td = data.get("test_date", "")
         if td:
@@ -178,10 +182,14 @@ def _parse_sn_sheet(book: MetaBook, rows: List[list], hi: int, hmap: Dict[int, s
                     m.group(1), int(m.group(2)), int(m.group(3)))
         sn = data.get("sn", "")
         if not sn:
+            if any(str(c).strip() for c in row if c not in (None, "")):
+                book.empty_sn_rows.append(row_no)
             continue
         key = norm_sn(sn)
         if not key:
             continue
+        if key in book.sn_rows:
+            book.duplicate_sns.append((row_no, sn))
         book.sn_rows.setdefault(key, {}).update({k: v for k, v in data.items() if v})
         book.raw_count += 1
 
@@ -278,6 +286,12 @@ def read_meta_file(path, lang: str = "zh") -> MetaBook:
         if kind == "skip":
             continue
         if kind == "sn":
+            have = set(hmap.values())
+            missing = [label for key, label in (
+                ("sn", "SN"), ("project", "Project/项目"), ("result", "Result/结论"))
+                if key not in have]
+            if missing:
+                book.header_issues.append((title, missing))
             _parse_sn_sheet(book, rows, hi, hmap)
         elif kind == "bom":
             _parse_bom_sheet(book, rows, hi, hmap)

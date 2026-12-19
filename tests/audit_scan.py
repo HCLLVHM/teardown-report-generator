@@ -7,7 +7,7 @@ spec = importlib.util.spec_from_file_location("gen", Path(__file__).resolve().pa
 gen = importlib.util.module_from_spec(spec); spec.loader.exec_module(gen)
 root = tk.Tk()
 app = gen.App(root, config_path=Path(__file__).resolve().parent / "none_cfg.json")
-app.var_photo.set(str(Path(__file__).resolve().parent.parent / "examples" / "demo-photos"))
+app.var_photo.set(r"E:\Python\拆机报告自动生成软件\软件\photo")
 def check():
     print("label:", app.lbl_scan.cget("text"))
     print("queue empty:", app.queue.empty())

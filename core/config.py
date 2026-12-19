@@ -9,7 +9,7 @@ import re
 import sys
 from pathlib import Path
 
-VERSION = "1.3.0"
+VERSION = "1.4.0"
 APP_TITLE = "拆机报告生成器"
 
 IMAGE_EXTS = (".jpg", ".jpeg", ".png", ".bmp", ".gif", ".tif", ".tiff",
@@ -21,11 +21,13 @@ DEFAULT_CONFIG = {
     "template": "背景.pptx",
     "output_name": "Tear_down_record_output.pptx",
     "mode": "single",
+    "group_by": "single",       # single | sn | project | customer | date | batch
     "include_cover": True,
     "include_summary": True,
     "include_info": True,
     "include_bom": True,
     "include_notes": True,
+    "include_issues": False,
     "summary_rows": 12,
     "bom_rows": 12,
     "notes_rows": 14,
@@ -53,11 +55,23 @@ DEFAULT_CONFIG = {
     "muted_color": "#6B7280",
     "cover_title": "",
     "cover_subtitle": "",
+    "header_text": "",
+    "footer_text": "",
+    "logo_path": "",
+    "show_page_numbers": True,
     "customer": "",
     "tester": "",
     "report_rule": "TR-{yyyymmdd}-{seq:03d}",
     "seq_start": 1,
     "date_format": "%Y-%m-%d",
+    "cache_enabled": True,
+    "cache_dir": "",
+    "last_photo": "",
+    "last_excel": "",
+    "last_output": "",
+    "last_output_file": "",
+    "template_path": "",
+    "win_geometry": "",
 }
 
 
@@ -114,19 +128,39 @@ def load_config(path=None) -> dict:
     p = Path(path) if path else config_path()
     if p.exists():
         try:
-            cfg = merge_config(cfg, json.loads(p.read_text(encoding="utf-8")))
-        except (OSError, ValueError):
+            loaded = json.loads(p.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict):
+                # 兼容 1.3 及更早版本：路径类键以前带下划线，不会写盘
+                for old, new in (("_last_photo", "last_photo"),
+                                 ("_last_excel", "last_excel"),
+                                 ("_last_output", "last_output"),
+                                 ("_template_path", "template_path")):
+                    if loaded.get(old) and not loaded.get(new):
+                        loaded[new] = loaded[old]
+                if "group_by" not in loaded and loaded.get("mode") == "per_sn":
+                    loaded["group_by"] = "sn"
+                cfg = merge_config(cfg, loaded)
+        except (OSError, ValueError, TypeError):
             pass
     return cfg
 
 
-def save_user_config(cfg: dict, path=None) -> None:
+def save_user_config(cfg: dict, path=None) -> bool:
+    """原子写入用户配置；成功返回 True（失败不抛异常，由调用方决定是否提示）。"""
     p = Path(path) if path else config_path()
     keep = {k: v for k, v in cfg.items() if not k.startswith("_")}
+    tmp = p.with_name(p.name + ".tmp")
     try:
-        p.write_text(json.dumps(keep, ensure_ascii=False, indent=2), encoding="utf-8")
+        p.parent.mkdir(parents=True, exist_ok=True)
+        tmp.write_text(json.dumps(keep, ensure_ascii=False, indent=2), encoding="utf-8")
+        os.replace(tmp, p)
+        return True
     except OSError:
-        pass
+        try:
+            tmp.unlink(missing_ok=True)
+        except OSError:
+            pass
+        return False
 
 
 def sanitize_name(name: str) -> str:

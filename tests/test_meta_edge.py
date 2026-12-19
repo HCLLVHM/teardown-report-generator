@@ -17,19 +17,19 @@ wb = Workbook()
 ws = wb.active
 ws.title = "SN列表"
 ws.append(["序列号", "型号", "测试日期", "结论", "客户", "问题描述"])
-ws.append(["DEMO-2026-0001", "Demo Speaker", datetime.datetime(2026, 12, 5), "通过", "Demo Customer", ""])
-ws.append(["DEMO-2026-0002", "Demo Speaker", datetime.datetime(2026, 12, 6, 13, 30), "Fail", "", "scratch"])
+ws.append(["261102009-F85C2495417C0", "Tito", datetime.datetime(2026, 12, 5), "通过", "ACME", ""])
+ws.append(["261102012F85C2", "Tito", datetime.datetime(2026, 12, 6, 13, 30), "Fail", "", "scratch"])
 bom = wb.create_sheet("BOM")
 bom.append(["序列号", "位号", "描述", "料号", "数量"])
-bom.append(["DEMO-2026-0003", "U1", "SoC", "PN-1", 1])
+bom.append(["261102013-F85C24951A887", "U1", "SoC", "PN-1", 1])
 note = wb.create_sheet("拆机记录")
 note.append(["序列号", "项目", "详情", "备注"])
-note.append(["DEMO-2026-0003", "Bottom cover", "6 screws", "ok"])
+note.append(["261102013-F85C24951A887", "Bottom cover", "6 screws", "ok"])
 p1 = tmp / "meta1.xlsx"
 wb.save(p1)
 
-recs = [Record(sn="DEMO-2026-0001"), Record(sn="DEMO-2026-0002"),
-        Record(sn="DEMO-2026-0003")]
+recs = [Record(sn="261102009-F85C2495417C0"), Record(sn="261102012-F85C249524385"),
+        Record(sn="261102013-F85C24951A887")]
 book = excel_meta.read_meta_file(str(p1), "zh")
 stats = excel_meta.apply_meta(recs, book, {"customer": "DEF", "tester": "Tester A", "ui_lang": "zh"})
 print("stats1", stats)
@@ -63,9 +63,9 @@ assert rec.meta.get("test_date") is None, rec.meta
 assert book2.warnings, "ambiguous warning missing"
 
 # EXIF 日期回填
-photo = ROOT / "examples" / "demo-photos"
+photo = Path(r"E:/Python/拆机报告自动生成软件/软件/photo")
 from core.photos import scan_photos
-real = scan_photos(str(photo))
+real = scan_photos(photo)
 taken = [p.taken for r in real for p in r.photos if p.taken]
 print("exif dates", sorted(set(taken))[:5], "count", len(taken))
 print("OK")

@@ -1,3 +1,3 @@
 # -*- coding: utf-8 -*-
-"""拆机报告生成器 V1.1 核心模块。"""
-VERSION = "1.3.0"
+"""拆机报告生成器 V1.4 核心模块。"""
+from .config import VERSION  # noqa: F401

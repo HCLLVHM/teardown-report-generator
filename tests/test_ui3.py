@@ -2,7 +2,7 @@
 import os, sys, time, importlib.util
 import tkinter as tk
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = r"E:\Python\拆机报告自动生成软件\V1.4"
 spec = importlib.util.spec_from_file_location("gen", os.path.join(ROOT, "拆机报告生成器.py"))
 gen = importlib.util.module_from_spec(spec); spec.loader.exec_module(gen)
 cfg = os.path.join(ROOT, "tests", "ui3_cfg.json")

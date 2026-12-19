@@ -16,7 +16,7 @@ from pptx.oxml.ns import qn
 from pptx.util import Inches, Pt
 
 from . import i18n
-from .config import sanitize_name
+from .config import VERSION, sanitize_name
 from .layout import PagePlan, plan_pages
 from .photos import ImagePreparer
 
@@ -102,7 +102,12 @@ class ReportBuilder:
                           else cfg.get("font_name")) or "Arial"
         self.pages_added = 0
         self.total_photos = 0
-        self.failures: List[str] = []
+        self.failures: List[Dict] = []
+        self.failed_photos: List[Dict] = []
+        self.header_text = str(cfg.get("header_text") or "").strip()
+        self.footer_text = str(cfg.get("footer_text") or "").strip()
+        self.logo_path = str(cfg.get("logo_path") or "").strip()
+        self.show_page_numbers = bool(cfg.get("show_page_numbers", True))
 
     # -- 基础 ---------------------------------------------------------
     def _pick_layout(self):
@@ -125,7 +130,23 @@ class ReportBuilder:
     def new_slide(self):
         slide = self.prs.slides.add_slide(self.layout)
         self.pages_added += 1
+        self._decorate(slide)
         return slide
+
+    def _decorate(self, slide):
+        """在模板母版之上叠加可配置的页眉/页脚/Logo。"""
+        if self.footer_text:
+            self.add_text(slide, self.footer_text, self.W * 0.18, self.H - 0.62,
+                          self.W * 0.64, 0.24, size=8, color=self.muted,
+                          align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
+        if self.logo_path:
+            try:
+                lp = Path(self.logo_path)
+                if lp.exists():
+                    slide.shapes.add_picture(str(lp), Inches(self.W - 1.72),
+                                             Inches(self.H - 0.55), width=Inches(1.35))
+            except Exception:
+                pass
 
     def finish(self, out_path: str) -> str:
         for slide in self._tpl_slides:
@@ -212,9 +233,11 @@ class ReportBuilder:
                       anchor=MSO_ANCHOR.MIDDLE)
         self.add_rule(slide, ml, 0.80, self.W - 2 * ml, 0.025)
         right = extra
-        if page_no:
+        if self.show_page_numbers and page_no:
             right = (extra + "  ·  " if extra else "") + i18n.rt(
                 self.lang, "page_of", i=page_no, n=total)
+        if self.header_text:
+            right = (self.header_text + ("  ·  " + right if right else ""))
         if right:
             self.add_text(slide, right, self.W - ml - 3.2, 0.30, 3.2, 0.36,
                           size=9, color=self.muted, align=PP_ALIGN.RIGHT,
@@ -331,7 +354,7 @@ class ReportBuilder:
                           size=value_size, bold=True, align=PP_ALIGN.LEFT,
                           anchor=MSO_ANCHOR.MIDDLE)
             y += step
-        self.add_text(slide, i18n.rt(self.lang, "lbl_generated_by", v=cfg.get("_version", "1.3.0")),
+        self.add_text(slide, i18n.rt(self.lang, "lbl_generated_by", v=cfg.get("_version", VERSION)),
                       self.W / 2 - 2.8, self.H - 0.72, 5.6, 0.3, size=9,
                       color=self.muted, align=PP_ALIGN.CENTER)
 
@@ -458,7 +481,10 @@ class ReportBuilder:
                               px, 1.95 + h + 0.06, pw, 0.28, size=8,
                               color=self.muted, align=PP_ALIGN.CENTER)
             except Exception as exc:
-                self.failures.append(i18n.rt(self.lang, "img_preview_failed", name=photo.name))
+                msg = i18n.rt(self.lang, "img_preview_failed", name=photo.name)
+                self.failures.append({"path": str(photo.path), "sn": rec.sn, "error": msg})
+                self.failed_photos.append({"path": str(photo.path), "sn": rec.sn,
+                                           "error": str(exc)})
 
     # -- BOM -----------------------------------------------------------
     def render_bom(self, slide, rec, rows: Sequence, part=1, parts=1, page_no=0, total=0):
@@ -523,7 +549,10 @@ class ReportBuilder:
                 self._frame_picture(pic)
                 self.total_photos += 1
             except Exception as exc:
-                self.failures.append(i18n.rt(self.lang, "img_add_failed", name=photo.name))
+                msg = i18n.rt(self.lang, "img_add_failed", name=photo.name)
+                self.failures.append({"path": str(photo.path), "sn": rec.sn, "error": msg})
+                self.failed_photos.append({"path": str(photo.path), "sn": rec.sn,
+                                           "error": str(exc)})
                 self.add_text(slide, i18n.rt(self.lang, "img_placeholder") + "\n" + photo.name, cx, cy, photo_w,
                               photo_h, size=9, color=(200, 60, 60),
                               align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
@@ -532,16 +561,32 @@ class ReportBuilder:
                               cap_h, size=cfg.get("caption_font", 8), color=self.muted,
                               align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.TOP)
 
+    # -- 数据体检页 -----------------------------------------------------
+    def render_issues(self, slide, issues, page_no, total):
+        self._title_block(slide, i18n.rt(self.lang, "t_issues"), "", page_no, total)
+        from . import health
+        cols = ["#", "Level", "Code", "Message"]
+        widths = [0.55, 0.9, 2.2, 9.0]
+        body = []
+        for i, issue in enumerate(issues, 1):
+            body.append([i, str(issue.get("severity", "")).upper(),
+                         str(issue.get("code", "")),
+                         health.issue_text(self.lang, issue)])
+        self._table(slide, 1.12, cols, widths, body, body_size=8.5)
+
     # -- 主流程 ---------------------------------------------------------
     def build(self, records: Sequence, out_path: str,
-              progress: Callable[[str, int], None] = None) -> Dict:
+              progress: Callable[[str, int], None] = None,
+              issues: Sequence = None) -> Dict:
         progress = progress or (lambda m, p: None)
         cfg = dict(self.cfg)
         cfg["_area_w"] = self.W - cfg["margin_left"] - cfg["margin_right"]
         cfg["_area_h"] = self.H - cfg["margin_top"] - cfg["margin_bottom"]
-        cfg["_version"] = cfg.get("_version", "1.3.0")
+        cfg["_version"] = cfg.get("_version", VERSION)
         pages = plan_pages(records, cfg)
-        total = len(pages)
+        issue_list = list(issues or [])
+        include_issue_page = bool(cfg.get("include_issues", False)) and bool(issue_list)
+        total = len(pages) + (1 if include_issue_page else 0)
         total_photos = sum(len(r.photos) for r in records)
         info_i = 0
         summary_start = 1
@@ -567,8 +612,12 @@ class ReportBuilder:
             elif plan.kind == "photos":
                 progress(i18n.t(self.ui_lang, "log_photos", sn=plan.record.sn), i)
                 self.render_photos(slide, plan, total, i)
+        if include_issue_page:
+            slide = self.new_slide()
+            self.render_issues(slide, issue_list, total, total)
         self.finish(out_path)
         progress(i18n.t(self.ui_lang, "log_save"), total)
         return {"pages": total, "photos": self.total_photos,
                 "sns": len(records), "failures": list(self.failures),
+                "failed_photos": list(self.failed_photos),
                 "saved_bytes": self.preparer.saved_bytes}

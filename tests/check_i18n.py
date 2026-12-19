@@ -1,8 +1,6 @@
 # -*- coding: utf-8 -*-
 import sys, importlib.util
 from pathlib import Path
-if hasattr(sys.stdout, "reconfigure"):
-    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from core import i18n
@@ -29,5 +27,5 @@ for lang in ("zh", "en", "vi"):
     print(lang, "grid", gen.UI_T[lang]["grid_result"].format(c=6, r=2, p=12),
           "| loaded", gen.UI_T[lang]["loaded"].format(n=3),
           "| match", gen.UI_T[lang]["match_stats"].format(matched=3, missed=0))
-    print("   report", i18n.rt(lang, "img_placeholder"))
+    print("   report", i18n.rt(lang, "confidential"), "|", i18n.rt(lang, "img_placeholder"))
 print("OK" if ok else "FAIL")

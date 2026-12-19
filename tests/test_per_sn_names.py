@@ -14,7 +14,7 @@ tmp.mkdir(parents=True)
 cfg = config.load_config()
 cfg.update({"ui_lang": "en", "report_lang": "en", "mode": "per_sn", "template": str(ROOT / "背景.pptx")})
 cfg["_template_path"] = str(ROOT / "背景.pptx")
-recs = scan_photos(str(ROOT / "examples" / "demo-photos"))
+recs = scan_photos(r"E:/Python/拆机报告自动生成软件/软件/photo")
 r1, r2 = recs[0], recs[1]
 r2.sn = r1.sn
 res = pipeline.generate([r1, r2], cfg, tmp / "deck.pptx", mode=None)

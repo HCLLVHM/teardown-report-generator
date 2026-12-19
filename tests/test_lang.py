@@ -1,15 +1,13 @@
 # -*- coding: utf-8 -*-
 import sys, time, tkinter as tk
-from pathlib import Path
-ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
+sys.path.insert(0, r"E:/Python/拆机报告自动生成软件/V1.4")
 import importlib.util
-spec = importlib.util.spec_from_file_location("gen", str(ROOT / "拆机报告生成器.py"))
+spec = importlib.util.spec_from_file_location("gen", r"E:/Python/拆机报告自动生成软件/V1.4/拆机报告生成器.py")
 gen = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(gen)
 
 root = tk.Tk()
-app = gen.App(root, config_path=str(ROOT / "tests" / "none_cfg.json"))
+app = gen.App(root, config_path=r"E:/Python/拆机报告自动生成软件/V1.4/tests/none_cfg.json")
 for code in ("en", "vi", "zh"):
     app._lang_combo.current(gen.LANG_INDEX[code])
     app._on_lang_change()
